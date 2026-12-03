@@ -22,6 +22,16 @@ from shapely.strtree import STRtree
 BAND_LABEL = {1: "Very Low", 2: "Low", 3: "Medium", 4: "High"}
 
 
+def areas_signature(kinds, ids, geojsons):
+    """
+    A short fingerprint of the area set: kind, id and boundary of every area. The weekly run compares it with the one stored beside the last clip and skips the
+    clip when the areas have not changed. Order does not matter, and a changed boundary or an added or removed area changes it.
+    """
+    import hashlib
+    rows = sorted(f"{k}|{i}|{hashlib.sha1(str(g).encode()).hexdigest()}" for k, i, g in zip(kinds, ids, geojsons))
+    return hashlib.sha256("\n".join(rows).encode()).hexdigest()[:32]
+
+
 def candidate_areas(area_geoms, batch_geoms):
     """For each batch polygon, the indexes of the areas whose bounding boxes touch it. Returns two arrays (batch index, area index), as STRtree.query does."""
     tree = STRtree(area_geoms)
@@ -104,7 +114,7 @@ def to_geojson_wgs84(geom, precision=5):
     return shapely.to_geojson(shapely.set_precision(g, 10 ** -precision))
 
 
-def pieces_table(merged, areas, built_at):
+def pieces_table(merged, areas, built_at, signature=None):
     """
     One row per (area, band) for the output table.
 
@@ -119,6 +129,6 @@ def pieces_table(merged, areas, built_at):
             "kind": area["kind"], "area_id": area["area_id"], "band_rank": int(r), "band": BAND_LABEL[int(r)],
             "geojson": to_geojson_wgs84(g), "band_area_m2": round(float(g.area), 1),
             "share_of_area": round(float(g.area) / float(area["area_m2"]), 4) if area["area_m2"] else None,
-            "n_parts": len(getattr(g, "geoms", [g])), "built_at": built_at,
+            "n_parts": len(getattr(g, "geoms", [g])), "built_at": built_at, "areas_signature": signature,
         })
-    return pd.DataFrame(rows, columns=["kind", "area_id", "band_rank", "band", "geojson", "band_area_m2", "share_of_area", "n_parts", "built_at"])
+    return pd.DataFrame(rows, columns=["kind", "area_id", "band_rank", "band", "geojson", "band_area_m2", "share_of_area", "n_parts", "built_at", "areas_signature"])

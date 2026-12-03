@@ -12,7 +12,7 @@ pytest.importorskip("pyproj")
 import pandas as pd  # noqa: E402
 from shapely.geometry import LineString, box  # noqa: E402
 
-from utils.nafra_clip import clip_batch, merge_pieces, pieces_table, to_geojson_wgs84  # noqa: E402
+from utils.nafra_clip import areas_signature, clip_batch, merge_pieces, pieces_table, to_geojson_wgs84  # noqa: E402
 
 AREA_A = box(400000, 400000, 401000, 401000)     # 1 km square
 AREA_B = box(405000, 400000, 406000, 401000)
@@ -59,3 +59,10 @@ def test_geojson_is_in_longitude_and_latitude_and_the_table_carries_provenance()
     t = pieces_table({(0, 3): g}, areas, "2026-12-03T10:00:00")
     assert list(t["band"]) == ["Medium"] and t["share_of_area"].iloc[0] == pytest.approx(0.25)
     assert t["area_id"].iloc[0] == "011FWFNX1" and t["built_at"].iloc[0] == "2026-12-03T10:00:00"
+
+
+def test_the_area_signature_ignores_order_and_changes_with_a_boundary_or_an_added_area():
+    a = areas_signature(["flood_warning", "flood_alert"], ["A1", "B2"], ["g1", "g2"])
+    assert a == areas_signature(["flood_alert", "flood_warning"], ["B2", "A1"], ["g2", "g1"])
+    assert a != areas_signature(["flood_warning", "flood_alert"], ["A1", "B2"], ["g1", "g2 moved"])
+    assert a != areas_signature(["flood_warning"], ["A1"], ["g1"])
