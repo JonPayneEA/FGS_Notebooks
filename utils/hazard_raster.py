@@ -221,3 +221,22 @@ def find_band_files(ls, root, file_start="RoFRS_4band", max_depth=3):
         else:
             notes.append(f"{unit}: {len(paths)} band files found. Skipped.")
     return dict(sorted(out.items())), notes
+
+
+def tile_masks(wkb_values, bounds_by_tile):
+    """
+    For a batch of polygons (WKB), which of them touch each tile: {tile: boolean array}. Used when one source file covers several tiles (a 100 km square file
+    covers four 50 km tiles), so the file is read once and each polygon is painted only into the tiles it touches. A missing geometry touches none.
+    """
+    geoms = shapely.from_wkb(np.asarray(list(wkb_values), dtype=object))
+    b = shapely.bounds(geoms)                      # NaN rows for a missing or empty geometry, which no comparison below accepts
+    out = {}
+    for tile, (xmin, ymin, xmax, ymax) in bounds_by_tile.items():
+        out[tile] = (b[:, 2] >= xmin) & (b[:, 0] <= xmax) & (b[:, 3] >= ymin) & (b[:, 1] <= ymax)
+    return out
+
+
+def square_tiles(code):
+    """The four 50 km tile codes of a 100 km square ('SE' -> SE00, SE05, SE50, SE55); a tile code is returned as it is."""
+    code = str(code).upper()
+    return [f"{code}{a}{b}" for a in "05" for b in "05"] if len(code) == 2 else [code]
