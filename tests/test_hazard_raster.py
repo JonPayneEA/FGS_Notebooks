@@ -100,3 +100,43 @@ def test_a_raster_round_trips_through_a_file(tmp_path):
     save_raster(p, arr, b, 10)
     arr2, b2, res2 = load_raster(p)
     assert (arr == arr2).all() and b2 == b and res2 == 10.0
+
+
+# ---- finding the band files whatever the folder layout ------------------------------------------------------------------------
+from utils.hazard_raster import find_band_files  # noqa: E402
+
+
+def fake_ls(tree):
+    """A folder tree as {folder path: [entry names]} -> an ls() returning (name, path), folders ending in a slash."""
+    def ls(path):
+        return [(n, path + n) for n in tree.get(path, [])]
+    return ls
+
+
+def test_tile_folders_directly_under_the_root():
+    tree = {"r/": ["RoFRS_SE50_v202606/", "RoFRS_Climate_Change_01_SE50_v202606/"],
+            "r/RoFRS_SE50_v202606/": ["RoFRS_4band_SE50.parquet", "RoFRS_SE50_depth_x.parquet"]}
+    found, notes = find_band_files(fake_ls(tree), "r/")
+    assert found == {"SE50": "r/RoFRS_SE50_v202606/RoFRS_4band_SE50.parquet"} and notes == []
+
+
+def test_a_folder_per_100_km_square_then_tile_folders():
+    tree = {"r/": ["SE/", "NT/"], "r/SE/": ["RoFRS_SE50_v202606/", "RoFRS_SE55_v202606/"], "r/NT/": ["RoFRS_NT50_v202606/"],
+            "r/SE/RoFRS_SE50_v202606/": ["RoFRS_4band_SE50.parquet"], "r/SE/RoFRS_SE55_v202606/": ["RoFRS_4band_SE55.parquet"],
+            "r/NT/RoFRS_NT50_v202606/": ["RoFRS_4band_NT50.parquet"]}
+    found, _ = find_band_files(fake_ls(tree), "r/")
+    assert list(found) == ["NT50", "SE50", "SE55"]
+
+
+def test_band_files_straight_in_the_square_folder_and_climate_change_skipped():
+    tree = {"r/": ["SE/"], "r/SE/": ["RoFRS_4band_SE50_v202606.parquet", "RoFRS_4band_Climate_Change_01_SE55_v202606.parquet",
+                                     "RoFRS_SE50_depth_v202606.parquet"]}
+    found, _ = find_band_files(fake_ls(tree), "r/")
+    assert found == {"SE50": "r/SE/RoFRS_4band_SE50_v202606.parquet"}
+
+
+def test_a_tile_with_two_band_files_is_reported_not_guessed_and_the_walk_stops_at_max_depth():
+    tree = {"r/": ["SE/"], "r/SE/": ["RoFRS_SE50_v202606/", "deep/"], "r/SE/RoFRS_SE50_v202606/": ["RoFRS_4band_a.parquet", "RoFRS_4band_b.parquet"],
+            "r/SE/deep/": ["RoFRS_SE55_v202606/"], "r/SE/deep/RoFRS_SE55_v202606/": ["RoFRS_4band_SE55.parquet"]}
+    found, notes = find_band_files(fake_ls(tree), "r/")
+    assert found == {} and len(notes) == 1 and "expected one band file" in notes[0]

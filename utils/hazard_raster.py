@@ -165,3 +165,46 @@ def load_raster(path):
     """(arr, bounds, res) from a file written by save_raster."""
     with np.load(path) as z:
         return z["arr"], tuple(float(v) for v in z["bounds"]), float(z["res"])
+
+
+def find_band_files(ls, root, file_start="RoFRS_4band", max_depth=2):
+    """
+    {tile code: band file path} for the present-day tiles under `root`, and a list of messages about anything skipped.
+
+    The source arrives in more than one layout, so the search goes down to `max_depth` folders instead of assuming one:
+      root/RoFRS_SE50_v202606/RoFRS_4band_....parquet           tile folders directly under the root
+      root/SE/RoFRS_SE50_v202606/RoFRS_4band_....parquet        a folder per 100 km square, then tile folders
+      root/SE/RoFRS_4band_SE50_v202606.parquet                  band files straight in the 100 km square folder
+    `ls(path)` returns [(name, path)] for the entries of a folder (folders end in "/"); in a notebook it wraps dbutils.fs.ls, so this stays testable.
+    A file counts when its name starts with `file_start` and is not a depth file. Climate change folders and files are skipped. A tile with more than one
+    candidate file is skipped and reported, never guessed.
+    """
+    found, notes = {}, []
+
+    def band_file(name):
+        return name.endswith(".parquet") and name.startswith(file_start) and "depth" not in name
+
+    def walk(path, level):
+        for name, child in ls(path):
+            if not is_present_day(name):
+                continue
+            if name.endswith("/"):
+                if tile_code(name):
+                    files = [(n, p) for n, p in ls(child) if band_file(n)]
+                    if len(files) == 1:
+                        found.setdefault(tile_code(name), []).append(files[0][1])
+                    else:
+                        notes.append(f"{name}: expected one band file, found {[n for n, _ in files] or 'none'}. Skipped.")
+                elif level < max_depth:
+                    walk(child, level + 1)
+            elif band_file(name) and tile_code(name):
+                found.setdefault(tile_code(name), []).append(child)
+
+    walk(root, 1)
+    out = {}
+    for tile, paths in found.items():
+        if len(paths) == 1:
+            out[tile] = paths[0]
+        else:
+            notes.append(f"{tile}: {len(paths)} band files found. Skipped.")
+    return dict(sorted(out.items())), notes
