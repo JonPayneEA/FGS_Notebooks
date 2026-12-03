@@ -380,6 +380,8 @@ TBL_GEOGRAPHY_NAMES    = f"{CATALOG}.{SCHEMA}.responder_geography_names"        
 TBL_OA_FIRE            = f"{CATALOG}.{SCHEMA}.oa_fire_authority"                         # job 32: output area to fire and rescue authority (open data: codes only)
 TBL_DISTRICT_LOOKUP     = f"{CATALOG}.{SCHEMA}.district_responder_lookup"                 # job 32: district to combined authority (and fire, if supplied) (open data: codes only)
 TBL_GEOGRAPHY_EXPOSURE = f"{CATALOG}.{RESTRICTED_SCHEMA}.geography_flood_exposure"      # job 32: people by rivers and sea band, Flood Zone and critical sites, for each local authority, police force and so on
+TBL_AREA_NAFRA         = f"{CATALOG}.{SCHEMA}.ea_area_nafra_bands"                      # job 39: the NaFRA2 rivers and sea band polygons clipped to each warning or alert area, one row per area and band, GeoJSON (open data: no addresses)
+NAFRA_CLIP_TOLERANCE_M = 5      # job 39 simplifies the clipped polygons by this many metres (the grid they replace is built from a 10 m raster)
 GRID_CELL_M = 100          # the cell size of the British National Grid layer (see utils/grid100.py; changing it changes every key)
 # The composite score per cell: hazard (worse of the rivers and sea and the surface water band) times a weighted mix of these three.
 # The weights are normalised, so only their proportions matter. The layers are always stored; the score is never the only output.
