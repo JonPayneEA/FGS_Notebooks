@@ -239,6 +239,10 @@ if FGS_GEOMETRY_SOURCE not in ("risk_areas", "aoc"):
 # -----------------------------------------------------------------------------
 BRIEFING_MIN_RISK_RANK = 1
 
+# A constituency with a flood warning or alert in force gets a draft even when the statement
+# flags no forecast risk for it: operational activity is going on whatever the forecast says.
+BRIEFING_INCLUDE_WARNINGS = True
+
 if BRIEFING_MIN_RISK_RANK not in (1, 2, 3, 4):
     raise ValueError(f"BRIEFING_MIN_RISK_RANK must be 1 to 4, not {BRIEFING_MIN_RISK_RANK!r}")
 

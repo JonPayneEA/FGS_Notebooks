@@ -70,8 +70,10 @@ def build_draft(c, detail, areas, day_date, areas_sentence=None):
         from utils.helpers import areas_under_forecast_sentence as areas_sentence
 
     worst      = int(c["fgs_worst_rank"])
-    worst_date = date.fromisoformat(str(c["fgs_worst_date"])[:10])
     issued     = str(c["fgs_issued_at"] or "")[:10]
+    if worst == 0:
+        return _warnings_only_draft(c, day_date, issued)
+    worst_date = date.fromisoformat(str(c["fgs_worst_date"])[:10])
 
     # The impact and likelihood at the worst risk, on the day it first occurs.
     lines = sorted({
@@ -131,6 +133,43 @@ def build_draft(c, detail, areas, day_date, areas_sentence=None):
     ]
     subject = f"Flood forecast: {RANK_NAME[worst]} risk for {c['constituency_name']} on {long_date(worst_date)}"
     return subject, "\n".join(parts)
+
+
+def _warnings_only_draft(c, day_date, issued):
+    """
+    The draft for a constituency the statement flags nothing for, but where the Environment
+    Agency has warnings or alerts in force. Operational activity is going on whatever the
+    forecast says, so the MP is told what is in force and that the forecast shows no risk.
+    """
+    n_w = _count(c["severe_warnings"]) + _count(c["warnings"])
+    n_a = _count(c["alerts"])
+    day_lines = [
+        f"  - Day {n}, {long_date(day_date[n]) if n in day_date else f'Day {n}'}: No risk flagged"
+        for n in range(1, 6)
+    ]
+    parts = [
+        f"Dear {c['mp_name']},",
+        "",
+        f"The Environment Agency currently has {n_w} flood warning(s) and {n_a} flood alert(s) "
+        f"in force in {c['constituency_name']}.",
+        "",
+        f"The Flood Guidance Statement issued on {issued} does not flag a flood risk for "
+        f"{c['constituency_name']} in the next five days:",
+        *day_lines,
+        "",
+        "The Flood Guidance Statement forecasts the risk of flooding across England for "
+        "the next five days. Warnings and alerts for individual areas are issued separately by "
+        "the Environment Agency, so they can be in force where the forecast flags no risk.",
+        "",
+        "[Sender name and contact details to be added on review]",
+    ]
+    subject = f"Flood warnings in force for {c['constituency_name']}"
+    return subject, "\n".join(parts)
+
+
+def draft_date(value):
+    """The first ten characters of a date, or None when there is none (a warnings-only draft has no worst-risk date)."""
+    return None if value is None or (not isinstance(value, str) and pd.isna(value)) else str(value)[:10]
 
 
 def name_key(text) -> str:
