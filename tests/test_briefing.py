@@ -132,3 +132,23 @@ def test_stale_setting_is_caught(tmp_path):
     check_setting_is_current(str(tmp_path / "missing.py"), "BRIEFING_MIN_RISK_RANK", 3)   # unreadable: silent
     cfg.write_text("BRIEFING_MIN_RISK_RANK = compute()\n")
     check_setting_is_current(str(cfg), "BRIEFING_MIN_RISK_RANK", 3)          # not a plain number: silent
+
+
+def test_warnings_only_draft_when_the_forecast_flags_no_risk():
+    c = {"constituency_name": "Carlisle", "mp_name": "A Smith", "fgs_worst_rank": 0, "fgs_worst_date": None,
+         "fgs_worst_sources": None, "fgs_issued_at": "2026-10-19T09:30:00", "fgs_escalated": False,
+         "severe_warnings": 0, "warnings": 2, "alerts": 1,
+         **{f"fgs_rank_day{n}": 0 for n in range(1, 6)}}
+    days = day_dates([(1, "2026-10-19")])
+    subject, body = build_draft(c, [], [], days, areas_sentence=lambda *a: None)
+    assert subject == "Flood warnings in force for Carlisle"
+    assert "2 flood warning(s) and 1 flood alert(s) in force in Carlisle" in body
+    assert "does not flag a flood risk" in body
+    assert "Day 3, Wednesday 21 October 2026: No risk flagged" in body
+    assert "Very Low" not in body
+
+
+def test_draft_date_is_none_when_there_is_no_worst_date():
+    from utils.briefing import draft_date
+    assert draft_date(None) is None and draft_date(float("nan")) is None
+    assert draft_date("2026-10-20T00:00:00") == "2026-10-20"
