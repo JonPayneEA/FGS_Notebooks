@@ -103,7 +103,7 @@ def test_a_raster_round_trips_through_a_file(tmp_path):
 
 
 # ---- finding the band files whatever the folder layout ------------------------------------------------------------------------
-from utils.hazard_raster import find_band_files  # noqa: E402
+from utils.hazard_raster import find_band_files, unit_bounds  # noqa: E402
 
 
 def fake_ls(tree):
@@ -138,5 +138,20 @@ def test_band_files_straight_in_the_square_folder_and_climate_change_skipped():
 def test_a_tile_with_two_band_files_is_reported_not_guessed_and_the_walk_stops_at_max_depth():
     tree = {"r/": ["SE/"], "r/SE/": ["RoFRS_SE50_v202606/", "deep/"], "r/SE/RoFRS_SE50_v202606/": ["RoFRS_4band_a.parquet", "RoFRS_4band_b.parquet"],
             "r/SE/deep/": ["RoFRS_SE55_v202606/"], "r/SE/deep/RoFRS_SE55_v202606/": ["RoFRS_4band_SE55.parquet"]}
-    found, notes = find_band_files(fake_ls(tree), "r/")
+    found, notes = find_band_files(fake_ls(tree), "r/", max_depth=2)
     assert found == {} and len(notes) == 1 and "expected one band file" in notes[0]
+
+
+def test_one_band_file_per_100_km_square_as_on_the_platform_with_depth_and_climate_change_files_ignored():
+    sq = ["RoFRS_4band.parquet", "RoFRS_4band_0_2m_depth.parquet", "RoFRS_4band_1_2m_depth.parquet", "RoFRS_CC01_4band.parquet", "RoFRS_CC01_4band_0_2m_depth.parquet"]
+    tree = {"r/": ["SE/", "NT/", "OV/"], "r/SE/": sq, "r/NT/": sq, "r/OV/": sq}
+    found, notes = find_band_files(fake_ls(tree), "r/")
+    assert found == {"NT": "r/NT/RoFRS_4band.parquet", "OV": "r/OV/RoFRS_4band.parquet", "SE": "r/SE/RoFRS_4band.parquet"} and notes == []
+
+
+def test_unit_bounds_of_a_square_cover_its_four_tiles():
+    assert unit_bounds("SE") == (400000.0, 400000.0, 500000.0, 500000.0)
+    assert unit_bounds("SE50") == tile_bounds("SE50")
+    xs = [tile_bounds("SE" + d)[i] for d in ("00", "50", "05", "55") for i in (0, 2)]
+    ys = [tile_bounds("SE" + d)[i] for d in ("00", "50", "05", "55") for i in (1, 3)]
+    assert (min(xs), min(ys), max(xs), max(ys)) == unit_bounds("SE")
