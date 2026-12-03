@@ -103,7 +103,7 @@ def test_a_raster_round_trips_through_a_file(tmp_path):
 
 
 # ---- finding the band files whatever the folder layout ------------------------------------------------------------------------
-from utils.hazard_raster import find_band_files, unit_bounds  # noqa: E402
+from utils.hazard_raster import find_band_files, square_tiles, tile_masks, unit_bounds  # noqa: E402
 
 
 def fake_ls(tree):
@@ -155,3 +155,16 @@ def test_unit_bounds_of_a_square_cover_its_four_tiles():
     xs = [tile_bounds("SE" + d)[i] for d in ("00", "50", "05", "55") for i in (0, 2)]
     ys = [tile_bounds("SE" + d)[i] for d in ("00", "50", "05", "55") for i in (1, 3)]
     assert (min(xs), min(ys), max(xs), max(ys)) == unit_bounds("SE")
+
+
+def test_a_square_file_is_split_into_its_four_tiles_and_each_polygon_goes_only_where_it_touches():
+    assert square_tiles("SE") == ["SE00", "SE05", "SE50", "SE55"] and square_tiles("SE50") == ["SE50"]
+    tiles = {t: tile_bounds(t) for t in square_tiles("SE")}
+    sw = tiles["SE00"]
+    inside_sw = box(sw[0] + 100, sw[1] + 100, sw[0] + 200, sw[1] + 200)
+    straddle = box(sw[2] - 50, sw[1] + 100, sw[2] + 50, sw[1] + 200)       # crosses into the next tile east
+    masks = tile_masks([shapely.to_wkb(inside_sw), shapely.to_wkb(straddle)], tiles)
+    assert list(masks["SE00"]) == [True, True]
+    east = [t for t, b in tiles.items() if b[0] == sw[2] and b[1] == sw[1]][0]
+    assert list(masks[east]) == [False, True]
+    assert not masks["SE55"].any()
