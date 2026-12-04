@@ -66,3 +66,18 @@ def test_the_area_signature_ignores_order_and_changes_with_a_boundary_or_an_adde
     assert a == areas_signature(["flood_alert", "flood_warning"], ["B2", "A1"], ["g2", "g1"])
     assert a != areas_signature(["flood_warning", "flood_alert"], ["A1", "B2"], ["g1", "g2 moved"])
     assert a != areas_signature(["flood_warning"], ["A1"], ["g1"])
+
+
+def test_geojson_falls_back_to_rounding_when_set_precision_refuses_a_shape(monkeypatch):
+    import json
+    import shapely
+    from shapely.geometry import box
+    from utils import nafra_clip
+
+    def refuse(*a, **k):
+        raise shapely.errors.GEOSException("TopologyException: unable to assign free hole to a shell")
+
+    monkeypatch.setattr(nafra_clip.shapely, "set_precision", refuse)
+    out = json.loads(nafra_clip.to_geojson_wgs84(box(500000, 300000, 500100, 300100)))
+    assert out["type"] == "Polygon"
+    assert all(len(str(v).split(".")[-1]) <= 5 for ring in out["coordinates"] for pt in ring for v in pt)
