@@ -111,7 +111,13 @@ def to_geojson_wgs84(geom, precision=5):
     from pyproj import Transformer
     tr = Transformer.from_crs(27700, 4326, always_xy=True)
     g = shapely.transform(geom, lambda c: np.column_stack(tr.transform(c[:, 0], c[:, 1])))
-    return shapely.to_geojson(shapely.set_precision(g, 10 ** -precision))
+    try:
+        return shapely.to_geojson(shapely.set_precision(g, 10 ** -precision))
+    except Exception:
+        # set_precision rebuilds the topology and GEOS refuses some very complex shapes ("unable to assign free hole to a shell"). Round the
+        # coordinates instead: the drawn shape is the same to a metre, and a thin sliver that touches itself still fills correctly on a map.
+        r = shapely.transform(g, lambda c: np.round(c, precision))
+        return shapely.to_geojson(r)
 
 
 def pieces_table(merged, areas, built_at, signature=None):
