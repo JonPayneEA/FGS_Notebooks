@@ -115,3 +115,21 @@ def season_links(page_html, base="https://weather.metoffice.gov.uk"):
         url = href if href.startswith("http") else base + (href if href.startswith("/") else "/" + href)
         out[f"{y1}-{y2}"] = url
     return dict(sorted(out.items()))
+
+
+ROW_COLUMNS = ["season", "name", "named_date", "impact_start", "impact_end", "named_text", "impact_text", "status", "source_url", "loaded_at"]
+
+
+def to_rows(records, loaded_at):
+    """
+    Tuples for Spark, in ROW_COLUMNS order, with plain Python types: dates as date, text as str, a missing value as None, and loaded_at as a plain datetime.
+    pandas Timestamps and NaT are the reason this exists: Spark refuses a tz-naive pandas Timestamp, and NaT is not None.
+    """
+    def plain(v):
+        if v is None or (not isinstance(v, (str, date)) and v != v):       # None, NaN or NaT
+            return None
+        return v.date() if hasattr(v, "date") and callable(v.date) and not isinstance(v, date) else v
+    out = []
+    for r in records:
+        out.append(tuple(loaded_at if c == "loaded_at" else plain(r.get(c)) for c in ROW_COLUMNS))
+    return out
