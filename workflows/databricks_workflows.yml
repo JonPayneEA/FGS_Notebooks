@@ -232,6 +232,12 @@ resources:
             notebook_path: "../jobs/06_compute_lookup.ipynb"
           existing_cluster_id: ${var.cluster_id}
 
+        - task_key: "load_named_storms"
+          description: "Load the Met Office named storms (reads the UK Storm Centre pages)"
+          notebook_task:
+            notebook_path: "../jobs/40_load_named_storms.ipynb"
+          existing_cluster_id: ${var.cluster_id}
+
 
 
     # -------------------------------------------------------------------------
