@@ -1,7 +1,7 @@
 # =============================================================================
 # utils/named_storms.py
 # Read the Met Office named storm tables (https://weather.metoffice.gov.uk/warnings-and-advice/uk-storm-centre) into rows: one per named storm,
-# with the date it was named and the first and last day of its impact. Plain Python (re, html, datetime), so it is tested without Spark or the
+# with the date it was named, who named it when it was not the UK, Ireland and the Netherlands group, and the first and last day of its impact. Plain Python (re, html, datetime), so it is tested without Spark or the
 # network. The notebook (jobs/40_load_named_storms) fetches the pages and writes the rows.
 #
 #   parse_dates        "27 - 28 September 2023" -> (2023-09-27, 2023-09-28); one date, a range, a range across months or years
@@ -21,6 +21,7 @@ MONTHS = {m: i for i, m in enumerate(
     ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"], start=1)}
 SEASON_LINK = re.compile(r'href="([^"]*uk-storm-season-(\d{4})-(\d{2}))"', re.I)
 _SEPARATOR = re.compile(r"\s*[-‐-―]\s*|\s+to\s+|\s+and\s+|\s*&\s*", re.I)
+_NOTE = re.compile(r"\(([^)]*)\)")
 _PART = re.compile(r"^(\d{1,2})(?:\s+([A-Za-z]+))?(?:\s+(\d{4}))?$")
 
 
@@ -29,6 +30,17 @@ def clean(text):
     t = re.sub(r"<[^>]+>", " ", str(text))
     t = _html.unescape(t).replace(" ", " ")
     return re.sub(r"\s+", " ", t).strip()
+
+
+def split_note(text):
+    """
+    A date cell with the note the Met Office adds when another agency named the storm: "11 October 2017 (Named by NHC )" gives ("11 October 2017", "NHC").
+    The note is returned without the words "named by", or None when there is none.
+    """
+    t = clean(text)
+    notes = [re.sub(r"^\s*named\s+by\s+", "", n, flags=re.I).strip() for n in _NOTE.findall(t)]
+    notes = [n for n in notes if n]
+    return clean(_NOTE.sub(" ", t)), (notes[0] if notes else None)
 
 
 def season_of(d):
@@ -94,14 +106,16 @@ def parse_storm_table(page_html, source_url="", season=None):
             continue
         name, named_text, impact_text = cells[0], cells[1], cells[2]
         named = start = end = None
+        named_core, named_by = split_note(named_text)
+        impact_core, _ = split_note(impact_text)
         try:
-            named, _ = parse_dates(named_text)
-            start, end = parse_dates(impact_text)
+            named, _ = parse_dates(named_core)
+            start, end = parse_dates(impact_core)
             status = "impact" if start else "named_only"
         except ValueError:
             status = "unparsed"
         rows.append({"season": None, "name": name, "named_date": named, "impact_start": start, "impact_end": end,
-                     "named_text": named_text, "impact_text": impact_text, "source_url": source_url, "status": status})
+                     "named_by": named_by, "named_text": named_text, "impact_text": impact_text, "source_url": source_url, "status": status})
     one = season or next((season_of(r["named_date"]) for r in rows if r["named_date"]), None)
     for r in rows:
         r["season"] = season or (season_of(r["named_date"]) if r["named_date"] else one)
@@ -117,7 +131,7 @@ def season_links(page_html, base="https://weather.metoffice.gov.uk"):
     return dict(sorted(out.items()))
 
 
-ROW_COLUMNS = ["season", "name", "named_date", "impact_start", "impact_end", "named_text", "impact_text", "status", "source_url", "loaded_at"]
+ROW_COLUMNS = ["season", "name", "named_date", "impact_start", "impact_end", "named_by", "named_text", "impact_text", "status", "source_url", "loaded_at"]
 
 
 def to_rows(records, loaded_at):
