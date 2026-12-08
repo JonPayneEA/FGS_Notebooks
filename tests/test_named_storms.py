@@ -7,7 +7,9 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from utils.named_storms import parse_dates, parse_storm_table, season_links, season_of  # noqa: E402
+from datetime import datetime  # noqa: E402
+
+from utils.named_storms import ROW_COLUMNS, parse_dates, parse_storm_table, season_links, season_of, to_rows  # noqa: E402
 
 # Rows as the 2023-24 page gives them, including the non-breaking spaces, a range across two months and a single day.
 PAGE = """
@@ -84,3 +86,18 @@ def test_season_links():
     got = season_links(page)
     assert list(got) == ["2015-16", "2016-17"]
     assert got["2016-17"].startswith("https://weather.metoffice.gov.uk/")
+
+
+def test_rows_for_spark_use_plain_python_types():
+    pd = pytest.importorskip("pandas")
+    rows = parse_storm_table(PAGE, "u")
+    rows.append({"season": "2026-27", "name": "Chloe", "named_date": None, "impact_start": None, "impact_end": None, "named_text": "", "impact_text": "", "status": "named_only", "source_url": "u"})
+    df = pd.DataFrame(rows)                                                  # pandas turns missing dates into NaN or NaT
+    now = datetime(2026, 12, 8, 10, 0)
+    out = to_rows(df.to_dict("records"), now)
+    assert len(out) == len(rows) and all(len(r) == len(ROW_COLUMNS) for r in out)
+    babet = out[1]
+    assert babet[2] == date(2023, 10, 16) and type(babet[2]) is date
+    assert babet[-1] == now and type(babet[-1]) is datetime
+    chloe = out[-1]
+    assert chloe[2] is None and chloe[3] is None and chloe[4] is None
