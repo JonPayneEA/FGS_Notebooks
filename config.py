@@ -349,6 +349,20 @@ ONS_CONSTITUENCIES_URL = (
 MIN_CONSTITUENCIES = 600   # A refresh returning fewer than this is rejected
 
 # -----------------------------------------------------------------------------
+# LOCAL RESILIENCE FORUM BOUNDARIES (job 41)
+# ONS Local Resilience Forums, December 2024, England and Wales. The job tries these in order and uses the first that answers: full extent (BFE) first, then
+# generalised to the coast (BFC). The service names follow the ONS pattern and have not been confirmed against the live service, so the job prints which one it used.
+# England has 38 forums; a refresh returning fewer than MIN_LRFS is rejected.
+# -----------------------------------------------------------------------------
+_ONS_LRF_BASE = "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/"
+_ONS_LRF_QUERY = "/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson"
+ONS_LRF_URLS = [
+    _ONS_LRF_BASE + "Local_Resilience_Forums_December_2024_Boundaries_EW_BFE" + _ONS_LRF_QUERY,
+    _ONS_LRF_BASE + "Local_Resilience_Forums_December_2024_Boundaries_EW_BFC" + _ONS_LRF_QUERY,
+]
+MIN_LRFS = 30
+
+# -----------------------------------------------------------------------------
 # PARLIAMENT MEMBERS API
 # Returns current MPs with constituency linkage. No authentication required.
 # -----------------------------------------------------------------------------
@@ -403,4 +417,6 @@ TBL_RFG_SITES         = f"{CATALOG}.{RESTRICTED_SCHEMA}.rfg_polygon_sites"      
 TBL_NAMED_EVENTS      = f"{CATALOG}.{SCHEMA}.ea_named_events"                           # job 40: the Met Office named storms, one row per storm with the date named and the first and last day of impact (open data); the app offers each as a window to replay
 TBL_DATA_SOURCES      = f"{CATALOG}.{SCHEMA}.data_sources"                              # each job records here when it finishes what it built from and when; the app shows it as the "data as of" note and on the data health page
 TBL_JOB_RUNS          = f"{CATALOG}.{SCHEMA}.job_runs"                                  # one row per run of the long jobs (30, 33, 34, 35, 39): started, finished, how it ended; the data health page reads it
+TBL_LRF               = f"{CATALOG}.{SCHEMA}.lrf_boundaries"                            # Local Resilience Forum boundaries, England (job 41)
+TBL_EA_LRF_LOOKUP     = f"{CATALOG}.{SCHEMA}.ea_area_lrf_lookup"                        # each flood warning and alert area with the forums it lies in, and the share in each (job 41)
 TBL_ECON_ASSUMPTIONS = f"{CATALOG}.{SCHEMA}.economics_assumptions"   # job 38: the probability per band and the damage per household (low, central, high) behind the indicative expected annual damage; edited by hand, never overwritten by the job
