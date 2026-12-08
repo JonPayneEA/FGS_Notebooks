@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from datetime import datetime  # noqa: E402
 
-from utils.named_storms import ROW_COLUMNS, parse_dates, parse_storm_table, season_links, season_of, to_rows  # noqa: E402
+from utils.named_storms import ROW_COLUMNS, parse_dates, parse_storm_table, season_links, season_of, split_note, to_rows  # noqa: E402
 
 # Rows as the 2023-24 page gives them, including the non-breaking spaces, a range across two months and a single day.
 PAGE = """
@@ -101,3 +101,19 @@ def test_rows_for_spark_use_plain_python_types():
     assert babet[-1] == now and type(babet[-1]) is datetime
     chloe = out[-1]
     assert chloe[2] is None and chloe[3] is None and chloe[4] is None
+
+
+def test_a_storm_named_by_another_agency_keeps_its_date_and_says_who():
+    assert split_note("11 October 2017 (Named by NHC )") == ("11 October 2017", "NHC")
+    assert split_note("3 October 2020 (named by Meteo France )") == ("3 October 2020", "Meteo France")
+    assert split_note("9 December 2023") == ("9 December 2023", None)
+    page = """<table><tr><th>Name</th><th>Date named</th><th>Impact</th></tr>
+    <tr><td>Ex-Hurricane Ophelia</td><td>11 October 2017 (Named by NHC )</td><td>16 - 17 October 2017</td></tr>
+    <tr><td>Alex</td><td>3 October 2020 (named by Meteo France )</td><td>02 - 04 October 2020</td></tr>
+    <tr><td>Jorge</td><td>7 February 2020 (Named by AEMet )</td><td>28 February - 01 March 2020</td></tr></table>"""
+    rows = parse_storm_table(page, "u", season="2020-21")
+    assert [r["status"] for r in rows] == ["impact", "impact", "impact"]
+    assert [r["named_by"] for r in rows] == ["NHC", "Meteo France", "AEMet"]
+    assert rows[1]["impact_start"] == date(2020, 10, 2) and rows[1]["impact_end"] == date(2020, 10, 4)
+    assert rows[2]["impact_start"] == date(2020, 2, 28) and rows[2]["impact_end"] == date(2020, 3, 1)
+    assert "Named by NHC" in rows[0]["named_text"]                          # the text is kept as the page gives it
