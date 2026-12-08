@@ -401,4 +401,5 @@ TBL_RFG_SITES         = f"{CATALOG}.{RESTRICTED_SCHEMA}.rfg_polygon_sites"      
 
 # ---- Economics (job 38) -----------------------------------------------------------------------------------------------------
 TBL_NAMED_EVENTS      = f"{CATALOG}.{SCHEMA}.ea_named_events"                           # job 40: the Met Office named storms, one row per storm with the date named and the first and last day of impact (open data); the app offers each as a window to replay
+TBL_DATA_SOURCES      = f"{CATALOG}.{SCHEMA}.data_sources"                              # each job records here when it finishes what it built from and when; the app shows it as the "data as of" note and on the data health page
 TBL_ECON_ASSUMPTIONS = f"{CATALOG}.{SCHEMA}.economics_assumptions"   # job 38: the probability per band and the damage per household (low, central, high) behind the indicative expected annual damage; edited by hand, never overwritten by the job
