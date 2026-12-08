@@ -1,0 +1,42 @@
+# =============================================================================
+# utils/lrf.py
+# Local Resilience Forum boundaries for job 41. The pure parts: which columns hold the code and name (they carry the release year, LRF24CD), the English forums
+# only (ONS codes E48...), and the rows to write. The download and the spatial work stay in the notebook.
+# =============================================================================
+
+import re
+
+ENGLAND_PREFIX = "E48"
+
+
+def pick_columns(columns):
+    """The code and name columns of an ONS LRF file: LRF24CD and LRF24NM for December 2024, and the same pattern for another year. Raises if either is missing."""
+    cols = [str(c) for c in columns]
+    code = next((c for c in cols if re.fullmatch(r"LRF\d{2}CD", c)), None)
+    name = next((c for c in cols if re.fullmatch(r"LRF\d{2}NM", c)), None)
+    if not code or not name:
+        raise ValueError(f"No LRF code and name columns in {cols}. Expected names like LRF24CD and LRF24NM.")
+    return code, name
+
+
+def is_english(code):
+    return str(code).startswith(ENGLAND_PREFIX)
+
+
+def lrf_rows(records, code_col, name_col, refreshed_at):
+    """
+    One row per English forum from an iterable of dicts (code, name, geometry as a GeoJSON string). Forums outside England are dropped. A duplicated code keeps its
+    first row, and a row with no code or no geometry is dropped and counted, so a short download shows up in the numbers.
+    """
+    rows, seen, dropped = [], set(), 0
+    for r in records:
+        code = str(r.get(code_col) or "").strip()
+        geom = r.get("geometry")
+        if not code or not is_english(code):
+            continue
+        if not geom or code in seen:
+            dropped += 1
+            continue
+        seen.add(code)
+        rows.append({"lrf_id": code, "name": str(r.get(name_col) or "").strip(), "geometry": geom, "last_refreshed_at": refreshed_at})
+    return rows, dropped
