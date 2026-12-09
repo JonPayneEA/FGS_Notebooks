@@ -350,15 +350,16 @@ MIN_CONSTITUENCIES = 600   # A refresh returning fewer than this is rejected
 
 # -----------------------------------------------------------------------------
 # LOCAL RESILIENCE FORUM BOUNDARIES (job 41)
-# ONS Local Resilience Forums, December 2024, England and Wales. The job tries these in order and uses the first that answers: full extent (BFE) first, then
-# generalised to the coast (BFC). The service names follow the ONS pattern and have not been confirmed against the live service, so the job prints which one it used.
+# ONS Local Resilience Forums, December 2024, England and Wales. The job tries these in order and uses the first that answers: generalised (BGC) first, as the constituency job does, then
+# the clipped (BFC) and full extent (BFE) versions, which may not be published as feature services (the first run returned HTTP 400, ArcGIS's answer to an unknown service). The service names follow the ONS pattern and have not been confirmed against the live service, so the job prints which one it used.
 # England has 38 forums; a refresh returning fewer than MIN_LRFS is rejected.
 # -----------------------------------------------------------------------------
 _ONS_LRF_BASE = "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/"
 _ONS_LRF_QUERY = "/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson"
 ONS_LRF_URLS = [
-    _ONS_LRF_BASE + "Local_Resilience_Forums_December_2024_Boundaries_EW_BFE" + _ONS_LRF_QUERY,
+    _ONS_LRF_BASE + "Local_Resilience_Forums_December_2024_Boundaries_EW_BGC" + _ONS_LRF_QUERY,
     _ONS_LRF_BASE + "Local_Resilience_Forums_December_2024_Boundaries_EW_BFC" + _ONS_LRF_QUERY,
+    _ONS_LRF_BASE + "Local_Resilience_Forums_December_2024_Boundaries_EW_BFE" + _ONS_LRF_QUERY,
 ]
 MIN_LRFS = 30
 
@@ -369,8 +370,9 @@ MIN_LRFS = 30
 # England has about 153; a refresh returning fewer than MIN_CTYUAS is rejected.
 # -----------------------------------------------------------------------------
 ONS_CTYUA_URLS = [
-    _ONS_LRF_BASE + "Counties_and_Unitary_Authorities_December_2024_Boundaries_UK_BFE" + _ONS_LRF_QUERY,
+    _ONS_LRF_BASE + "Counties_and_Unitary_Authorities_December_2024_Boundaries_UK_BGC" + _ONS_LRF_QUERY,
     _ONS_LRF_BASE + "Counties_and_Unitary_Authorities_December_2024_Boundaries_UK_BFC" + _ONS_LRF_QUERY,
+    _ONS_LRF_BASE + "Counties_and_Unitary_Authorities_December_2024_Boundaries_UK_BFE" + _ONS_LRF_QUERY,
 ]
 MIN_CTYUAS = 130
 
