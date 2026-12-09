@@ -8,6 +8,7 @@ import json
 import urllib.request
 
 # Lower is better: generalised first (smallest, and what the constituency job uses), then clipped, then full extent, then ultra generalised.
+_LOOKUP_SUFFIXES = ("_NC", "_LU", "_LOOKUP", "_NAMES_AND_CODES")
 _RESOLUTION_RANK = {"BGC": 0, "BFC": 1, "BFE": 2, "BSC": 3, "BUC": 4}
 
 
@@ -22,6 +23,8 @@ def rank_services(listing, keywords, year="2024"):
     for s in (listing or {}).get("services", []):
         name, kind = str(s.get("name", "")), str(s.get("type", ""))
         if kind != "FeatureServer":
+            continue
+        if name.upper().endswith(_LOOKUP_SUFFIXES):   # names-and-codes and lookup tables carry no boundaries
             continue
         low = name.lower()
         if not any(all(k in low for k in g) for g in groups):
@@ -42,18 +45,26 @@ def fetch_listing(base, timeout=60):
         return None
 
 
+def has_geometry(frame):
+    """True when the frame has a geometry column with at least one shape. A names-and-codes table comes back with the column but nothing in it."""
+    try:
+        return bool(frame.geometry.notna().any() and not frame.geometry.is_empty.all())
+    except Exception:
+        return False
+
+
 def read_first_service(urls, read_file, base, keywords, query):
     """
-    Read the first URL in `urls` that answers with features. If none does, list the directory at `base`, print the names that match `keywords`, and try each in rank
+    Read the first URL in `urls` that answers with features that carry geometry. If none does, list the directory at `base`, print the names that match `keywords`, and try each in rank
     order with `query` appended. Returns (frame, url_used). Raises with the names found, so the right one can be put in config.py.
     """
     last = None
     for url in urls:
         try:
             g = read_file(url)
-            if len(g) > 0:
+            if len(g) > 0 and has_geometry(g):
                 return g, url
-            last = "no features"
+            last = "no features" if len(g) == 0 else "no geometry"
         except Exception as e:
             last = f"{type(e).__name__}: {str(e)[:200]}"
             print(f"Could not read {url}\n  {last}")
@@ -64,7 +75,7 @@ def read_first_service(urls, read_file, base, keywords, query):
         url = base.rstrip("/") + "/" + name + query
         try:
             g = read_file(url)
-            if len(g) > 0:
+            if len(g) > 0 and has_geometry(g):
                 print(f"Used {name}. Put it in config.py so the job does not need to search.")
                 return g, url
         except Exception as e:
