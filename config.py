@@ -363,6 +363,18 @@ ONS_LRF_URLS = [
 MIN_LRFS = 30
 
 # -----------------------------------------------------------------------------
+# COUNTY AND UNITARY AUTHORITY BOUNDARIES (job 42)
+# ONS Counties and Unitary Authorities, December 2024, upper-tier local authorities (England and Wales in one file; England codes begin E06, E08, E09, E10).
+# Same service host and the same caution as the forums above: the names follow the ONS pattern and are unconfirmed, so the job prints which one it used.
+# England has about 153; a refresh returning fewer than MIN_CTYUAS is rejected.
+# -----------------------------------------------------------------------------
+ONS_CTYUA_URLS = [
+    _ONS_LRF_BASE + "Counties_and_Unitary_Authorities_December_2024_Boundaries_UK_BFE" + _ONS_LRF_QUERY,
+    _ONS_LRF_BASE + "Counties_and_Unitary_Authorities_December_2024_Boundaries_UK_BFC" + _ONS_LRF_QUERY,
+]
+MIN_CTYUAS = 130
+
+# -----------------------------------------------------------------------------
 # PARLIAMENT MEMBERS API
 # Returns current MPs with constituency linkage. No authentication required.
 # -----------------------------------------------------------------------------
@@ -418,5 +430,7 @@ TBL_NAMED_EVENTS      = f"{CATALOG}.{SCHEMA}.ea_named_events"                   
 TBL_DATA_SOURCES      = f"{CATALOG}.{SCHEMA}.data_sources"                              # each job records here when it finishes what it built from and when; the app shows it as the "data as of" note and on the data health page
 TBL_JOB_RUNS          = f"{CATALOG}.{SCHEMA}.job_runs"                                  # one row per run of the long jobs (30, 33, 34, 35, 39): started, finished, how it ended; the data health page reads it
 TBL_LRF               = f"{CATALOG}.{SCHEMA}.lrf_boundaries"                            # Local Resilience Forum boundaries, England (job 41)
+TBL_CTYUA            = f"{CATALOG}.{SCHEMA}.ctyua_boundaries"                          # county and unitary authority boundaries, England (job 42)
+TBL_EA_CTYUA_LOOKUP   = f"{CATALOG}.{SCHEMA}.ea_area_ctyua_lookup"                      # each flood warning and alert area with the authorities it lies in, and the share in each (job 42)
 TBL_EA_LRF_LOOKUP     = f"{CATALOG}.{SCHEMA}.ea_area_lrf_lookup"                        # each flood warning and alert area with the forums it lies in, and the share in each (job 41)
 TBL_ECON_ASSUMPTIONS = f"{CATALOG}.{SCHEMA}.economics_assumptions"   # job 38: the probability per band and the damage per household (low, central, high) behind the indicative expected annual damage; edited by hand, never overwritten by the job
