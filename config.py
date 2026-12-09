@@ -356,6 +356,8 @@ MIN_CONSTITUENCIES = 600   # A refresh returning fewer than this is rejected
 # -----------------------------------------------------------------------------
 _ONS_LRF_BASE = "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/"
 _ONS_LRF_QUERY = "/FeatureServer/0/query?where=1%3D1&outFields=*&f=geojson"
+ONS_SERVICES_BASE = _ONS_LRF_BASE
+ONS_SERVICE_QUERY = _ONS_LRF_QUERY
 ONS_LRF_URLS = [
     _ONS_LRF_BASE + "Local_Resilience_Forums_December_2024_Boundaries_EW_BGC" + _ONS_LRF_QUERY,
     _ONS_LRF_BASE + "Local_Resilience_Forums_December_2024_Boundaries_EW_BFC" + _ONS_LRF_QUERY,
