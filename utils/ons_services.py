@@ -5,6 +5,7 @@
 # =============================================================================
 
 import json
+import urllib.error
 import urllib.request
 
 # Lower is better: generalised first (smallest, and what the constituency job uses), then clipped, then full extent, then ultra generalised.
@@ -45,6 +46,17 @@ def fetch_listing(base, timeout=60):
         return None
 
 
+def server_reply(url, timeout=60, limit=400):
+    """What the server actually says to this URL, for a failure that read_file reports only as 'HTTP Error 400'. Never raises."""
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            return f"{r.status} {r.read(limit).decode('utf-8', 'replace')}"
+    except urllib.error.HTTPError as e:
+        return f"{e.code} {e.read(limit).decode('utf-8', 'replace')}"
+    except Exception as e:
+        return f"{type(e).__name__}: {str(e)[:limit]}"
+
+
 def has_geometry(frame):
     """True when the frame has a geometry column with at least one shape. A names-and-codes table comes back with the column but nothing in it."""
     try:
@@ -67,17 +79,19 @@ def read_first_service(urls, read_file, base, keywords, query):
             last = "no features" if len(g) == 0 else "no geometry"
         except Exception as e:
             last = f"{type(e).__name__}: {str(e)[:200]}"
-            print(f"Could not read {url}\n  {last}")
+            print(f"Could not read {url}\n  {last}\n  Server says: {server_reply(url)}")
     print("None of the configured services answered. Asking the service directory for names that match.")
     names = rank_services(fetch_listing(base), keywords)
     print(f"Matching feature services ({len(names)}): {names}")
     for name in names:
         url = base.rstrip("/") + "/" + name + query
+        if url in urls:   # already tried above
+            continue
         try:
             g = read_file(url)
             if len(g) > 0 and has_geometry(g):
                 print(f"Used {name}. Put it in config.py so the job does not need to search.")
                 return g, url
         except Exception as e:
-            print(f"Could not read {url}\n  {type(e).__name__}: {str(e)[:200]}")
+            print(f"Could not read {url}\n  {type(e).__name__}: {str(e)[:200]}\n  Server says: {server_reply(url)}")
     raise Exception(f"No ONS service answered ({last}). Matching names in the directory: {names}. Put the right one in config.py.")

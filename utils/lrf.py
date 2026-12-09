@@ -12,8 +12,8 @@ ENGLAND_PREFIX = "E48"
 def pick_columns(columns):
     """The code and name columns of an ONS LRF file: LRF24CD and LRF24NM for December 2024, and the same pattern for another year. Raises if either is missing."""
     cols = [str(c) for c in columns]
-    code = next((c for c in cols if re.fullmatch(r"LRF\d{2}CD", c)), None)
-    name = next((c for c in cols if re.fullmatch(r"LRF\d{2}NM", c)), None)
+    code = next((c for c in cols if re.fullmatch(r"LRF\d{2}CD", c, re.IGNORECASE)), None)
+    name = next((c for c in cols if re.fullmatch(r"LRF\d{2}NM", c, re.IGNORECASE)), None)
     if not code or not name:
         raise ValueError(f"No LRF code and name columns in {cols}. Expected names like LRF24CD and LRF24NM.")
     return code, name
