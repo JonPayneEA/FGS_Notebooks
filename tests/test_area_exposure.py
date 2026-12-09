@@ -296,3 +296,24 @@ def test_points_without_the_new_columns_count_zero_and_the_checkpoint_signature_
     areas = pd.DataFrame({"kind": ["flood_warning"], "area_id": ["A"]})
     sig = tile_signature(areas, pd.DataFrame({"tile": ["SE00"], "count": [5]}))
     assert "measures_hash" in sig
+
+
+def test_the_gap_is_read_for_every_band_and_for_neither_kind_of_area():
+    s = tile_stats(make_points(), GEOMS, IDS, KINDS)
+    # bands by point: 0 High (2 people), 1 Medium (4), 2 Low (6), 3 Very Low (8), 4 none (10), 5 High (12, in no area)
+    c = coverage_with_gap(s["coverage"]).set_index("kind")
+    assert c.loc["any", "people"] == 30 and c.loc["all", "people"] == 42
+    assert c.loc["flood_warning", "people_rs_high_not_in_area"] == 12 and c.loc["flood_warning", "people_rs_medium_not_in_area"] == 0
+    assert c.loc["flood_warning", "people_rs_low_not_in_area"] == 0 and c.loc["flood_warning", "people_rs_very_low_not_in_area"] == 0
+    assert c.loc["any", "people_rs_high_not_in_area"] == 12 and c.loc["any", "people_rs_high"] == 2
+    k = constituency_with_gap(s["pcon"]).set_index("constituency_code")
+    assert k.loc["P3", "people_rs_high_not_in_any_area"] == 12 and k.loc["P3", "people_high_medium_not_in_any_area"] == 12
+    assert k.loc["P1", "people_rs_high_not_in_any_area"] == 0 and k.loc["P2", "people_rs_very_low_not_in_any_area"] == 0
+    assert k.loc["P2", "people_rs_very_low_in_warning_area"] == 8
+
+
+def test_saved_tile_results_made_before_the_band_columns_are_not_reused():
+    from utils.area_exposure import tile_signature
+    areas = pd.DataFrame({"kind": ["flood_warning"], "area_id": ["A"]})
+    sig = tile_signature(areas, pd.DataFrame({"tile": ["t1"], "count": [3]}))
+    assert sig["measures_hash"] != __import__("hashlib").sha1("|".join(VALUE_COLS).encode()).hexdigest()

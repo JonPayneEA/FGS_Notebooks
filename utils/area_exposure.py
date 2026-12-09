@@ -222,13 +222,17 @@ def tile_stats(points: pd.DataFrame, geoms, area_ids, kinds, min_pair_people: fl
                 pd.DataFrame(columns=GEO_VALUE_COLS, index=pd.MultiIndex.from_arrays([[], [], [], []], names=["kind", "area_id", "geography", "code"])))
 
     # the distinct total covered by any area of a kind, against every point
-    cov_cols = ["addresses", "people", "households", "over65", "people_rs_high_medium", "households_rs_high_medium", "people_fz3"]
+    # the four rivers and sea bands are carried too (BAND_PEOPLE), so the gap can be read for every band, not only High and Medium
+    cov_cols = ["addresses", "people", "households", "over65", "people_rs_high_medium", "households_rs_high_medium", "people_fz3"] + BAND_PEOPLE
     cov_rows = {"all": vals[cov_cols].sum()}
     covered = {}
     for k in KINDS:
         idx = np.unique(pi[kinds[ai] == k])
         covered[k] = idx
         cov_rows[k] = vals[cov_cols].iloc[idx].sum()
+    # a point covered by an area of either kind: what neither a warning nor an alert area reaches is all minus this
+    any_idx = np.unique(np.concatenate([covered[k] for k in KINDS])) if KINDS else np.array([], dtype=int)
+    cov_rows["any"] = vals[cov_cols].iloc[any_idx].sum()
     coverage = pd.DataFrame(cov_rows).T
     coverage.index.name = "kind"
 
@@ -238,8 +242,12 @@ def tile_stats(points: pd.DataFrame, geoms, area_ids, kinds, min_pair_people: fl
     for k, short in (("flood_warning", "warning"), ("flood_alert", "alert")):
         flag = np.zeros(n, dtype=bool)
         flag[covered[k]] = True
-        for c in ("people", "people_rs_high_medium", "households_rs_high_medium", "people_fz3"):
+        for c in ("people", "people_rs_high_medium", "households_rs_high_medium", "people_fz3") + tuple(BAND_PEOPLE):
             PC[f"{c}_in_{short}_area"] = vals[c].where(flag, 0.0)
+    flag_any = np.zeros(n, dtype=bool)
+    flag_any[any_idx] = True
+    for c in ("people", "people_rs_high_medium") + tuple(BAND_PEOPLE):
+        PC[f"{c}_in_any_area"] = vals[c].where(flag_any, 0.0)
     pc_cols = [c for c in PC.columns if c != "pcon"]
     pcon_tot = _sum_by(PC, "pcon", pc_cols)
     return {"area": area, "pairs": prs, "area_pcon": area_pcon, "area_geo": area_geo, "coverage": coverage, "pcon": pcon_tot}
@@ -314,7 +322,7 @@ def tile_signature(areas: pd.DataFrame, tile_counts: pd.DataFrame) -> dict:
     import hashlib
     # the measure columns are part of the signature, so results saved before a measure was added are recomputed, not reused with the column missing
     return {"areas": len(areas), "areas_hash": hashlib.sha1(ids.encode()).hexdigest(), "tiles": tiles,
-            "measures_hash": hashlib.sha1("|".join(VALUE_COLS).encode()).hexdigest()}
+            "measures_hash": hashlib.sha1("|".join(VALUE_COLS + ["coverage:bands+any:v2"]).encode()).hexdigest()}
 
 
 def checkpoint_to_bytes(results, log, signature: dict) -> bytes:
@@ -407,6 +415,9 @@ def coverage_with_gap(cov_sum: pd.DataFrame) -> pd.DataFrame:
     allr = c[c["kind"] == "all"].iloc[0]
     c["people_not_in_area"] = np.where(c["kind"] == "all", 0.0, allr["people"] - c["people"])
     c["people_high_medium_not_in_area"] = np.where(c["kind"] == "all", 0.0, allr["people_rs_high_medium"] - c["people_rs_high_medium"])
+    for col in BAND_PEOPLE:
+        if col in c:
+            c[f"{col}_not_in_area"] = np.where(c["kind"] == "all", 0.0, allr[col] - c[col])
     return c
 
 
@@ -415,4 +426,10 @@ def constituency_with_gap(pcon_sum: pd.DataFrame) -> pd.DataFrame:
     c = pcon_sum.reset_index().rename(columns={"pcon": "constituency_code"})
     for short in ("warning", "alert"):
         c[f"people_high_medium_not_in_{short}_area"] = c["people_rs_high_medium"] - c[f"people_rs_high_medium_in_{short}_area"]
+    for col in BAND_PEOPLE:
+        for short in ("warning", "alert", "any"):
+            if f"{col}_in_{short}_area" in c:
+                c[f"{col}_not_in_{short}_area"] = c[col] - c[f"{col}_in_{short}_area"]
+    if "people_rs_high_medium_in_any_area" in c:
+        c["people_high_medium_not_in_any_area"] = c["people_rs_high_medium"] - c["people_rs_high_medium_in_any_area"]
     return c
