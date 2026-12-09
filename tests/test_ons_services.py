@@ -21,3 +21,8 @@ def test_only_feature_services_are_kept():
 def test_a_single_group_of_words_and_an_empty_listing_are_accepted():
     assert rank_services(LISTING, ["lrf"]) == ["LRF_DEC_2024_EW_BUC"]
     assert rank_services(None, ["lrf"]) == []
+
+
+def test_names_and_codes_tables_are_not_offered():
+    listing = {"services": [{"name": "LRF_DEC_2024_EW_NC", "type": "FeatureServer"}, {"name": "LRF_DEC_2024_EW_BGC", "type": "FeatureServer"}]}
+    assert rank_services(listing, ["lrf"]) == ["LRF_DEC_2024_EW_BGC"]
