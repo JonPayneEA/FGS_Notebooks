@@ -5,6 +5,7 @@
 # =============================================================================
 
 import json
+import re
 import urllib.error
 import urllib.request
 
@@ -46,6 +47,34 @@ def fetch_listing(base, timeout=60):
         return None
 
 
+def pick_layer_id(meta, wanted=0):
+    """
+    The layer id to query from a FeatureServer's own description (the JSON of .../FeatureServer?f=json). The wanted id is kept when the service has it; otherwise the first
+    polygon layer, then the first layer. None when the service lists no layers. ONS numbers a layer 0 in some services and not in others.
+    """
+    layers = [l for l in (meta or {}).get("layers", []) if isinstance(l, dict) and "id" in l]
+    if not layers:
+        return None
+    if any(l["id"] == wanted for l in layers):
+        return wanted
+    poly = [l for l in layers if "polygon" in str(l.get("geometryType", "")).lower()]
+    return (poly or layers)[0]["id"]
+
+
+def with_real_layer(url, timeout=60):
+    """`url` with its /FeatureServer/<n>/query layer id replaced by the one the service really has. Unchanged when the service cannot be described."""
+    m = re.match(r"^(.*?/FeatureServer)/(\d+)(/query.*)$", url)
+    if not m:
+        return url
+    root, wanted, rest = m.group(1), int(m.group(2)), m.group(3)
+    try:
+        with urllib.request.urlopen(root + "?f=json", timeout=timeout) as r:
+            lid = pick_layer_id(json.loads(r.read().decode("utf-8")), wanted)
+    except Exception:
+        return url
+    return url if lid is None else f"{root}/{lid}{rest}"
+
+
 def server_reply(url, timeout=60, limit=400):
     """What the server actually says to this URL, for a failure that read_file reports only as 'HTTP Error 400'. Never raises."""
     try:
@@ -73,6 +102,7 @@ def read_first_service(urls, read_file, base, keywords, query):
     last = None
     for url in urls:
         try:
+            url = with_real_layer(url)
             g = read_file(url)
             if len(g) > 0 and has_geometry(g):
                 return g, url
@@ -88,6 +118,7 @@ def read_first_service(urls, read_file, base, keywords, query):
         if url in urls:   # already tried above
             continue
         try:
+            url = with_real_layer(url)
             g = read_file(url)
             if len(g) > 0 and has_geometry(g):
                 print(f"Used {name}. Put it in config.py so the job does not need to search.")
