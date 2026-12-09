@@ -31,3 +31,19 @@ def test_names_and_codes_tables_are_not_offered():
 def test_a_failed_read_reports_the_server_reply_without_raising():
     from utils.ons_services import server_reply
     assert isinstance(server_reply("http://127.0.0.1:9/none", timeout=2), str)
+
+
+def test_the_layer_id_is_the_services_own_when_layer_zero_does_not_exist():
+    from utils.ons_services import pick_layer_id
+    meta = {"layers": [{"id": 3, "name": "points", "geometryType": "esriGeometryPoint"}, {"id": 4, "name": "LRF", "geometryType": "esriGeometryPolygon"}]}
+    assert pick_layer_id(meta, 0) == 4
+    assert pick_layer_id({"layers": [{"id": 0}, {"id": 1}]}, 0) == 0
+    assert pick_layer_id({"layers": [{"id": 2}]}, 0) == 2
+    assert pick_layer_id({"layers": []}, 0) is None and pick_layer_id(None, 0) is None
+
+
+def test_a_url_that_cannot_be_described_is_left_alone():
+    from utils.ons_services import with_real_layer
+    u = "http://127.0.0.1:9/x/FeatureServer/0/query?where=1%3D1"
+    assert with_real_layer(u, timeout=2) == u
+    assert with_real_layer("http://x/y") == "http://x/y"
