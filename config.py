@@ -350,7 +350,7 @@ MIN_CONSTITUENCIES = 600   # A refresh returning fewer than this is rejected
 
 # -----------------------------------------------------------------------------
 # LOCAL RESILIENCE FORUM BOUNDARIES (job 41)
-# ONS Local Resilience Forums, December 2024, England and Wales. The job tries these in order and uses the first that answers: generalised (BGC) first, as the constituency job does, then
+# ONS Local Resilience Forums, England and Wales: December 2024 if its service answers, else the December 2017 file (see the list). The job tries these in order and uses the first that answers: generalised (BGC) first, as the constituency job does, then
 # the clipped (BFC) and full extent (BFE) versions, which may not be published as feature services (the first run returned HTTP 400, ArcGIS's answer to an unknown service). The service names follow the ONS pattern and have not been confirmed against the live service, so the job prints which one it used.
 # England has 38 forums; a refresh returning fewer than MIN_LRFS is rejected.
 # -----------------------------------------------------------------------------
@@ -362,6 +362,9 @@ ONS_LRF_URLS = [
     _ONS_LRF_BASE + "Local_Resilience_Forums_December_2024_Boundaries_EW_BGC" + _ONS_LRF_QUERY,
     _ONS_LRF_BASE + "Local_Resilience_Forums_December_2024_Boundaries_EW_BFC" + _ONS_LRF_QUERY,
     _ONS_LRF_BASE + "Local_Resilience_Forums_December_2024_Boundaries_EW_BFE" + _ONS_LRF_QUERY,
+    # The December 2024 services answered HTTP 400 on 9 December 2026 (a bare 400, no message), so the job falls back to this 2017 file, published again in 2022.
+    # It holds the same 38 English forums. Job 41 names the release it actually read in data_sources and the table comment.
+    _ONS_LRF_BASE + "Local_Resilience_Forums_Dec_2017_EW_BGC_2022" + _ONS_LRF_QUERY,
 ]
 MIN_LRFS = 30
 
