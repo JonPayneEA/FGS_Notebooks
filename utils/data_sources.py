@@ -63,3 +63,47 @@ def record_source(spark, target, **fields):
     except Exception as e:                    # never fail a build over its own note
         print(f"WARNING: could not record the data source note ({type(e).__name__}: {str(e)[:200]}). The build itself is unaffected.")
         return False
+
+
+# ---- recording a source after the fact ---------------------------------------------------------------------------------------------------
+# A job records its source when it finishes. A table built before that recording existed has no row, so the app says "not recorded" beside it. Re-running a long
+# build only to add a note is a poor trade, so job 43 can record the missing rows from each table's own history instead. These are the pure parts.
+
+# The Delta operations that change what a table holds. OPTIMIZE, VACUUM, property and comment changes do not, and must not move the date.
+BUILD_OPERATIONS = ("WRITE", "CREATE TABLE AS SELECT", "CREATE OR REPLACE TABLE AS SELECT", "REPLACE TABLE AS SELECT", "MERGE")
+
+BACKFILL_NOTE = "recorded from the table history, not from a rebuild"
+
+
+def history_built_at(rows):
+    """
+    When a table last had its contents changed, from the rows of DESCRIBE HISTORY (each with a 'timestamp' and an 'operation'). Only the operations in
+    BUILD_OPERATIONS count. Returns a datetime without a time zone (UTC), or None when the history holds no such operation.
+    """
+    best = None
+    for r in rows or []:
+        get = r.get if hasattr(r, "get") else (lambda k, _r=r: getattr(_r, k, None))
+        op, ts = get("operation"), get("timestamp")
+        if op is None or ts is None or str(op).upper() not in BUILD_OPERATIONS:
+            continue
+        if getattr(ts, "tzinfo", None) is not None:
+            ts = ts.astimezone(timezone.utc).replace(tzinfo=None)
+        if best is None or ts > best:
+            best = ts
+    return best
+
+
+def missing_keys(wanted, recorded):
+    """The source keys in `wanted` that have no row yet, in the order given. Nothing already recorded is ever replaced."""
+    have = set(recorded or [])
+    return [k for k in wanted if k not in have]
+
+
+def backfill_record(spec, built_at, row_count):
+    """
+    The row for one source recorded after the fact. `spec` carries source_key, label, table_name, source_detail, refresh_days and job. The detail says plainly
+    that the date comes from the table's history, so nobody reads it as the date a source file was published.
+    """
+    detail = f"{spec['source_detail']} ({BACKFILL_NOTE})" if spec.get("source_detail") else BACKFILL_NOTE
+    return source_record(spec["source_key"], spec["label"], spec["table_name"], source_detail=detail, refresh_days=spec.get("refresh_days"),
+                         row_count=row_count, job=spec.get("job"), built_at=built_at)

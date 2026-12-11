@@ -43,3 +43,46 @@ def test_recording_never_raises():
             raise RuntimeError("no spark")
     assert record_source(Broken(), "t", source_key="ok", label="x", table_name="t") is False
     assert record_source(None, "t", source_key="BAD KEY", label="x", table_name="t") is False
+
+
+# ---- recording a source after the fact ---------------------------------------------------------------------------------------------------
+from datetime import timezone  # noqa: E402
+
+from utils.data_sources import BACKFILL_NOTE, backfill_record, history_built_at, missing_keys  # noqa: E402
+
+
+def test_history_built_at_ignores_maintenance_operations():
+    rows = [{"timestamp": datetime(2026, 1, 5, 9), "operation": "WRITE"},
+            {"timestamp": datetime(2026, 2, 1, 3), "operation": "OPTIMIZE"},
+            {"timestamp": datetime(2026, 2, 2, 3), "operation": "VACUUM END"},
+            {"timestamp": datetime(2026, 1, 20, 9), "operation": "CREATE OR REPLACE TABLE AS SELECT"}]
+    assert history_built_at(rows) == datetime(2026, 1, 20, 9)          # the maintenance in February does not count as a build
+
+
+def test_history_built_at_returns_utc_without_a_zone_and_none_when_nothing_built_it():
+    aware = datetime(2026, 3, 1, 12, tzinfo=timezone.utc)
+    assert history_built_at([{"timestamp": aware, "operation": "MERGE"}]) == datetime(2026, 3, 1, 12)
+    assert history_built_at([{"timestamp": datetime(2026, 1, 1), "operation": "OPTIMIZE"}]) is None
+    assert history_built_at([]) is None and history_built_at(None) is None
+
+
+def test_history_built_at_reads_objects_as_well_as_dicts():
+    class Row:
+        timestamp = datetime(2026, 4, 1)
+        operation = "write"
+    assert history_built_at([Row()]) == datetime(2026, 4, 1)            # a Spark Row has attributes; the operation name is not case sensitive
+
+
+def test_missing_keys_leaves_recorded_sources_alone():
+    assert missing_keys(["a", "b", "c"], ["b"]) == ["a", "c"]
+    assert missing_keys(["a"], None) == ["a"]
+
+
+def test_backfill_record_says_where_the_date_came_from():
+    spec = {"source_key": "ea_flood_areas", "label": "EA flood warning and alert areas", "table_name": "t", "source_detail": "Environment Agency flood areas feed",
+            "refresh_days": 8, "job": "03"}
+    r = backfill_record(spec, datetime(2026, 1, 1), 1200)
+    assert r["built_at"] == datetime(2026, 1, 1) and r["row_count"] == 1200 and r["job"] == "03"
+    assert BACKFILL_NOTE in r["source_detail"] and r["source_detail"].startswith("Environment Agency flood areas feed")
+    bare = backfill_record({"source_key": "x", "label": "x", "table_name": "t"}, datetime(2026, 1, 1), None)
+    assert bare["source_detail"] == BACKFILL_NOTE and bare["refresh_days"] is None
