@@ -434,7 +434,7 @@ TBL_RFG_SITES         = f"{CATALOG}.{RESTRICTED_SCHEMA}.rfg_polygon_sites"      
 
 # ---- Economics (job 38) -----------------------------------------------------------------------------------------------------
 TBL_NAMED_EVENTS      = f"{CATALOG}.{SCHEMA}.ea_named_events"                           # job 40: the Met Office named storms, one row per storm with the date named and the first and last day of impact (open data); the app offers each as a window to replay
-TBL_RAIN_REFERENCE    = f"{CATALOG}.{SCHEMA}.ea_rain_reference"                          # job 44: per rain gauge, month and day of month, the HadUK-Grid reference lines for a running monthly rainfall total (mean, 5, 10, 90, 95 percent, lowest, highest); open data
+TBL_RAIN_REFERENCE    = f"{CATALOG}.{SCHEMA}.ea_rain_reference"                          # job 44: per rain gauge, period (start month and length: a month, 3 or 6 months, or the water year) and day of the period, the HadUK-Grid reference lines for a running rainfall total (mean, 5, 10, 90, 95 percent, lowest, highest); open data
 TBL_DATA_SOURCES      = f"{CATALOG}.{SCHEMA}.data_sources"                              # each job records here when it finishes what it built from and when; the app shows it as the "data as of" note and on the data health page
 TBL_JOB_RUNS          = f"{CATALOG}.{SCHEMA}.job_runs"                                  # one row per run of the long jobs (30, 33, 34, 35, 39): started, finished, how it ended; the data health page reads it
 TBL_LRF               = f"{CATALOG}.{SCHEMA}.lrf_boundaries"                            # Local Resilience Forum boundaries, England (job 41)
