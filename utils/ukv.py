@@ -5,6 +5,7 @@
 #   steps, runs_between     what each run should hold, and the runs in a period
 #   fetch_run               the rain of one run in the cells asked for, step by step
 #   cell_of                 which forecast cell a point is in
+#   cells_round             the four forecast cells round a point and how much each counts, for a smooth map
 #
 # RUNS (UTC)   Every hour, and they do not all reach as far:
 #                03 and 15             120 hours: hourly rain to 54 hours, then 3-hour rain
@@ -68,6 +69,19 @@ def cell_of(x, y):
     if col.min() < 0 or row.min() < 0 or col.max() >= NX or row.max() >= NY:
         raise ValueError("A point is outside the forecast grid")
     return row * NX + col
+
+
+def cells_round(x, y):
+    """(cells, weights), each with one row per British National Grid point and four columns: the forecast at a point is the weighted sum of its four cells."""
+    from pyproj import Transformer
+    u, v = Transformer.from_crs(27700, PROJ, always_xy=True).transform(x, y)
+    c, r = (np.asarray(u) - X_FIRST) / CELL, (np.asarray(v) - Y_FIRST) / CELL
+    c0, r0 = np.floor(c).astype(int), np.floor(r).astype(int)
+    if c0.min() < 0 or r0.min() < 0 or c0.max() + 1 >= NX or r0.max() + 1 >= NY:
+        raise ValueError("A point is outside the forecast grid")
+    e, n = c - c0, r - r0
+    return (np.column_stack([r0 * NX + c0, r0 * NX + c0 + 1, (r0 + 1) * NX + c0, (r0 + 1) * NX + c0 + 1]),
+            np.column_stack([(1 - n) * (1 - e), (1 - n) * e, n * (1 - e), n * e]))
 
 
 def read_rain(content, cells, run, lead, step):

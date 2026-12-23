@@ -10,6 +10,7 @@
 #   nearest_gauges      each catchment's rain from the gauges alone
 #   blocks              the 6-hour blocks a period touches
 #   rain_for_block      all of it for one block
+#   maps_for_block      the same on the grid of utils/rain_maps.py
 #
 # WHY THE GAUGES COME FIRST   Each Cumbrian gauge was hidden in turn and its daily rain worked out from the others, for 23 to 24 October and 1 to 3 June 2026
 #            (99 gauges, typically 7 km apart). The mean error in mm, October and June:
@@ -24,6 +25,8 @@ from datetime import timedelta
 
 import numpy as np
 import pandas as pd
+
+from utils import rain_maps
 
 RULE = dict(block_h=6,             # the correction is worked out over 6 hours, starting at 00, 06, 12 and 18 UTC
             max_quarter_mm=25.0,   # a quarter-hour reading above this is taken as a fault
@@ -106,6 +109,24 @@ def blocks(start, end):
     return out
 
 
+def _block(hours, pictures, gauges, gauge_xy, cell_xy, around):
+    """(radar mm and pictures used by hour, the gauges' hourly table and places, the radar's factor in each of cell_xy, wet gauges behind it)."""
+    radar, used = {}, {}
+    for h in hours:
+        radar[h], used[h] = hourly_radar(pictures, h)
+    names = [g for g in gauges.columns if g in gauge_xy] if len(gauges) else []
+    xy = np.array([gauge_xy[g] for g in names], float).reshape(-1, 2)
+    table = gauges.reindex(hours)[names] if names else pd.DataFrame(index=hours)
+    # Gauges report later than the radar, so an hour only counts towards the correction once enough of them are in
+    both = [h for h in hours if radar[h] is not None and table.loc[h].notna().sum() >= RULE["min_gauges"]]
+    factor, wet = np.ones(len(cell_xy)), 0
+    if both and names:
+        total = np.sum([radar[h] for h in both], axis=0)
+        at_gauge = np.array([total[around[g]].mean() if g in around else np.nan for g in names])      # NaN where any of the nine cells has none
+        factor, wet = correction(table.loc[both].sum(min_count=len(both)).to_numpy(), at_gauge, xy, cell_xy)
+    return radar, used, table, xy, factor, wet
+
+
 def rain_for_block(hours, pictures, gauges, gauge_xy, weights, cell_xy, around):
     """
     One dict per catchment and hour that has any rain figure.
@@ -119,22 +140,10 @@ def rain_for_block(hours, pictures, gauges, gauge_xy, weights, cell_xy, around):
     around    {gauge: the places in a picture of the 3 by 3 cells around it}. A picture holds weights.cells first, then any others these need.
     """
     n = len(weights.cells)
-    radar, used = {}, {}
-    for h in hours:
-        radar[h], used[h] = hourly_radar(pictures, h)
-    names = [g for g in gauges.columns if g in gauge_xy] if len(gauges) else []
-    xy = np.array([gauge_xy[g] for g in names], float).reshape(-1, 2)
-    table = gauges.reindex(hours)[names] if names else pd.DataFrame(index=hours)
-    # Gauges report later than the radar, so an hour only counts towards the correction once enough of them are in
-    both = [h for h in hours if radar[h] is not None and table.loc[h].notna().sum() >= RULE["min_gauges"]]
-    factor, wet = np.ones(n), 0
-    if both and names:
-        total = np.sum([radar[h] for h in both], axis=0)
-        at_gauge = np.array([total[around[g]].mean() if g in around else np.nan for g in names])      # NaN where any of the nine cells has none
-        factor, wet = correction(table.loc[both].sum(min_count=len(both)).to_numpy(), at_gauge, xy, cell_xy)
+    radar, used, table, xy, factor, wet = _block(hours, pictures, gauges, gauge_xy, cell_xy, around)
     rows, nothing = [], np.full(len(weights.codes), np.nan)
     for h in hours:
-        readings = table.loc[h].to_numpy(float) if names else np.array([])
+        readings = table.loc[h].to_numpy(float)
         from_gauges, km = (weights.mean(v) for v in nearest_gauges(readings, xy, cell_xy)) if len(readings) else (nothing, nothing)
         from_radar = weights.mean(radar[h][:n]) if radar[h] is not None else nothing
         scaled = weights.mean(radar[h][:n] * factor) if radar[h] is not None else nothing
@@ -148,3 +157,22 @@ def rain_for_block(hours, pictures, gauges, gauge_xy, weights, cell_xy, around):
                 rows.append({"station_reference": code, "hour_end": h, "rain_mm": some(mm), "method": by, "radar_mm": some(from_radar[i]), "gauge_mm": some(from_gauges[i]),
                              "nearest_gauge_km": some(km[i], 1), "gauges_reporting": int(np.isfinite(readings).sum()), "radar_pictures": used[h]})
     return rows
+
+
+def maps_for_block(hours, pictures, gauges, gauge_xy, map_xy, radar_at, around):
+    """
+    [(hour, mm in each cell of the map, gauges reporting, radar pictures used)] for the hours with any figure. The arguments are those of rain_for_block, and:
+
+    map_xy    the middle of each cell of the map, in km
+    radar_at  one row per cell of the map: the places in a picture of the radar cells inside it
+    """
+    radar, used, table, xy, factor, _ = _block(hours, pictures, gauges, gauge_xy, map_xy, around)
+    out = []
+    for h in hours:
+        readings = table.loc[h].to_numpy(float)
+        mm, km = nearest_gauges(readings, xy, map_xy)
+        scaled = radar[h][radar_at].mean(1) * factor if radar[h] is not None else None
+        v = rain_maps.blend(mm, km, scaled)
+        if np.isfinite(v).any():
+            out.append((h, v, int(np.isfinite(readings).sum()), used[h]))
+    return out
