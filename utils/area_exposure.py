@@ -46,7 +46,8 @@ SOURCE_BY_CODE = {"F": "fluvial", "C": "coastal", "T": "tidal", "G": "groundwate
 
 # Which address point column holds the code of each geography responders work to (the same names as job 32's GEOGRAPHIES).
 GEO_COLUMNS = {"local_authority_district": "lad", "county_or_unitary": "ctyua", "ward": "ward", "constituency": "pcon",
-               "police_force_area": "pfa", "region": "rgn"}
+               "police_force_area": "pfa", "region": "rgn", "neighbourhood": "lsoa"}
+NEIGHBOURHOOD = "neighbourhood"      # counted with the geographies, then written to its own table with the deprivation scores (area_neighbourhoods)
 GEO_VALUE_COLS = ["addresses", "people", "households", "over65", "people_rs_high_medium"]
 
 
@@ -155,6 +156,7 @@ def tile_stats(points: pd.DataFrame, geoms, area_ids, kinds, min_pair_people: fl
       pairs     (kind, area_a, area_b): shared addresses and people (a < b)
       area_pcon (kind, area_id, pcon): addresses, people, households, over65, people_rs_high_medium, people_fz3
       area_geo  (kind, area_id, geography, code): addresses, people, households, over65, people_rs_high_medium, for every geography in GEO_COLUMNS
+                (the neighbourhoods too, which area_neighbourhoods takes out)
       coverage  (kind): the distinct total covered by any area of the kind, and 'all' (every point), for the gap
       pcon      (pcon): all points, and those covered by a warning and by an alert area, for the gap by constituency
     """
@@ -322,7 +324,7 @@ def tile_signature(areas: pd.DataFrame, tile_counts: pd.DataFrame) -> dict:
     import hashlib
     # the measure columns are part of the signature, so results saved before a measure was added are recomputed, not reused with the column missing
     return {"areas": len(areas), "areas_hash": hashlib.sha1(ids.encode()).hexdigest(), "tiles": tiles,
-            "measures_hash": hashlib.sha1("|".join(VALUE_COLS + ["coverage:bands+any:v2"]).encode()).hexdigest()}
+            "measures_hash": hashlib.sha1("|".join(VALUE_COLS + ["coverage:bands+any:v2", "geo:neighbourhood"]).encode()).hexdigest()}
 
 
 def checkpoint_to_bytes(results, log, signature: dict) -> bytes:
@@ -369,7 +371,7 @@ def finish_area_geographies(area_geo: pd.DataFrame, exposure: pd.DataFrame, name
     """The summed area by geography frame as rows: the responder's name (from `names`: geography, code, name), and the share of the area's people
     in it. Rows with no code (points outside the lookup) are dropped. Biggest share first within each area and geography."""
     g = area_geo.reset_index()
-    g = g[g["code"].astype(str).str.len() > 0]
+    g = g[(g["code"].astype(str).str.len() > 0) & (g["geography"] != NEIGHBOURHOOD)]
     if names is not None and len(names):
         g = g.merge(names[["geography", "code", "name"]].drop_duplicates(["geography", "code"]), on=["geography", "code"], how="left")
     else:
@@ -377,6 +379,20 @@ def finish_area_geographies(area_geo: pd.DataFrame, exposure: pd.DataFrame, name
     tot = exposure.set_index(["kind", "area_id"])["people"]
     g["share_of_area_people"] = (g["people"] / tot.reindex(pd.MultiIndex.from_frame(g[["kind", "area_id"]])).to_numpy()).round(4)
     return g.sort_values(["kind", "area_id", "geography", "people"], ascending=[True, True, True, False]).reset_index(drop=True)
+
+
+def area_neighbourhoods(area_geo: pd.DataFrame, exposure: pd.DataFrame, imd: pd.DataFrame) -> pd.DataFrame:
+    """Each area split by neighbourhood (LSOA), with the neighbourhood's own deprivation figures from `imd` (job 29: lsoa, imd_score, imd_rank,
+    imd_decile, and lsoa_name where the table has it). The counts are the part of the neighbourhood inside the area; the score, rank and decile
+    are the whole neighbourhood's. One with no row in `imd` keeps its counts and has blank scores. Most deprived first within each area."""
+    g = area_geo.reset_index()
+    g = g[(g["geography"] == NEIGHBOURHOOD) & (g["code"].astype(str).str.len() > 0)].drop(columns="geography").rename(columns={"code": "lsoa"})
+    m = imd.drop_duplicates("lsoa").set_index("lsoa")
+    for c in ("lsoa_name", "imd_score", "imd_rank", "imd_decile"):
+        g[c] = g["lsoa"].map(m[c]) if c in m else (None if c == "lsoa_name" else np.nan)
+    tot = exposure.set_index(["kind", "area_id"])["people"]
+    g["share_of_area_people"] = (g["people"] / tot.reindex(pd.MultiIndex.from_frame(g[["kind", "area_id"]])).to_numpy()).round(4)
+    return g.sort_values(["kind", "area_id", "imd_rank", "lsoa"], na_position="last").reset_index(drop=True)
 
 
 def area_cell_scores(cells: pd.DataFrame, geoms, area_ids, kinds, chunk: int = 2_000_000) -> pd.DataFrame:

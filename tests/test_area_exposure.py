@@ -11,7 +11,7 @@ from shapely.geometry import box
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from utils.area_exposure import (  # noqa: E402
-    UNIQUE_SPLIT, VALUE_COLS, combine_tiles, constituency_with_gap, coverage_with_gap, area_cell_scores, checkpoint_from_bytes, checkpoint_to_bytes, finish_area_geographies, finish_areas, load_tile_checkpoint, save_tile_checkpoint, tile_signature, point_values, site_membership, site_stats, tile_stats, to_bng_polygons,
+    UNIQUE_SPLIT, VALUE_COLS, combine_tiles, constituency_with_gap, coverage_with_gap, area_cell_scores, area_neighbourhoods, checkpoint_from_bytes, checkpoint_to_bytes, finish_area_geographies, finish_areas, load_tile_checkpoint, save_tile_checkpoint, tile_signature, point_values, site_membership, site_stats, tile_stats, to_bng_polygons,
 )
 from utils.grid_build import points_to_cells  # noqa: E402
 
@@ -317,3 +317,19 @@ def test_saved_tile_results_made_before_the_band_columns_are_not_reused():
     areas = pd.DataFrame({"kind": ["flood_warning"], "area_id": ["A"]})
     sig = tile_signature(areas, pd.DataFrame({"tile": ["t1"], "count": [3]}))
     assert sig["measures_hash"] != __import__("hashlib").sha1("|".join(VALUE_COLS).encode()).hexdigest()
+
+
+def test_neighbourhoods_are_counted_per_area_with_their_deprivation_and_kept_out_of_the_responders():
+    pts = make_points().assign(lsoa=["L1", "L1", "L2", "L2", "L3", "L3"])
+    s = tile_stats(pts, GEOMS, IDS, KINDS)
+    exposure = s["area"].reset_index()[["kind", "area_id", "people"]]
+    imd = pd.DataFrame({"lsoa": ["L1", "L2"], "lsoa_name": ["Town 001A", "Town 001B"], "imd_score": [12.0, 61.2], "imd_rank": [21000, 1420], "imd_decile": [7, 1]})
+    out = area_neighbourhoods(s["area_geo"], exposure, imd)
+    b = out[(out["kind"] == "flood_warning") & (out["area_id"] == "B")]
+    assert b["lsoa"].tolist() == ["L2", "L3"]                                              # most deprived first, the unscored one last
+    assert b["people"].tolist() == [14.0, 10.0] and b["people"].sum() == exposure.set_index(["kind", "area_id"]).loc[("flood_warning", "B"), "people"]
+    assert b["imd_score"].iloc[0] == 61.2 and np.isnan(b["imd_score"].iloc[1]) and b["lsoa_name"].iloc[0] == "Town 001B"
+    assert b["share_of_area_people"].tolist() == [0.5833, 0.4167]
+    assert area_neighbourhoods(s["area_geo"], exposure, imd.drop(columns="lsoa_name"))["lsoa_name"].isna().all()        # a table from before the name was kept
+    assert "neighbourhood" not in set(finish_area_geographies(s["area_geo"], exposure)["geography"])
+    assert area_neighbourhoods(tile_stats(make_points(), GEOMS, IDS, KINDS)["area_geo"], exposure, imd).empty            # points with no lsoa column

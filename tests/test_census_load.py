@@ -78,6 +78,7 @@ def test_the_iod_columns_are_found_by_text_and_domain_deciles_are_kept():
     t, rep = iod_lsoa_table(raw)
     assert list(t["imd_decile"]) == [6, 2, 9] and list(t["imd_rank"]) == [20000, 5000, 30000] and rep["england_lsoas"] == 2
     assert "domain_income_decile" in t.columns
+    assert list(t["lsoa_name"]) == ["a", "b", "c"] and list(t["lsoa"]) == ["E01000001", "E01000002", "W01000001"]
     try:
         iod_lsoa_table(raw.drop(columns=["LSOA code (2021)"]))
         assert False

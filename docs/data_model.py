@@ -97,6 +97,7 @@ TABLES = [
     ("area_over", "ea_area_overlaps", "area_a, area_b", "expo", "restricted"),
     ("area_con", "ea_area_constituency_exposure", "area_id, pcon", "expo", "restricted"),
     ("area_geo", "ea_area_geographies", "area_id, geography", "expo", "restricted"),
+    ("area_nbh", "ea_area_neighbourhoods", "area_id, lsoa", "expo", "restricted"),
     ("area_sites", "ea_area_sites", "area_id, site_id", "expo", "restricted"),
     ("area_cov", "ea_area_coverage", "", "expo", "restricted"),
     ("con_expo", "constituency_flood_exposure", "pcon", "expo", "restricted"),
@@ -150,7 +151,7 @@ EDGES = [
     ("area_expo", "area_cov", "35"), ("area_expo", "con_expo", "35"), ("area_expo", "con_sites", "35"),
     ("points", "geo_expo", "32"), ("sites", "geo_expo", "32"), ("s_ons", "geo_names", "32"), ("s_ons", "oa_fire", "32"), ("s_ons", "district", "32"),
     ("periods", "timing", "27"), ("rt_stations", "mapped", "16"),
-    ("grid", "area_expo", "35"), ("geo_names", "area_geo", "35"), ("oa_fire", "area_geo", "35"), ("district", "area_geo", "35"),
+    ("grid", "area_expo", "35"), ("geo_names", "area_geo", "35"), ("oa_fire", "area_geo", "35"), ("imd", "area_nbh", "35"), ("area_expo", "area_nbh", "35"), ("district", "area_geo", "35"),
     ("s_rfg", "rfg_updates", "36"), ("s_rfg", "rfg_polygons", "36"), ("s_rfg", "rfg_checks", "36"),
     ("rfg_polygons", "rfg_expo", "37"), ("points", "rfg_expo", "37"), ("rfg_expo", "rfg_con", "37"), ("rfg_expo", "rfg_areas", "37"), ("rfg_expo", "rfg_sites", "37"),
 ]

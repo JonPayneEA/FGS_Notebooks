@@ -404,6 +404,7 @@ TBL_AREA_EXPOSURE       = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_area_exposure"     
 TBL_AREA_OVERLAPS       = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_area_overlaps"             # job 35: each pair of areas of one kind that share addresses, with what they share
 TBL_AREA_CONST_EXPOSURE = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_area_constituency_exposure" # job 35: each area split by constituency (addresses, people, people in High or Medium)
 TBL_AREA_GEOGRAPHIES    = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_area_geographies"          # job 35: each warning or alert area split by district, county, ward, constituency, police force and region
+TBL_AREA_NEIGHBOURHOODS = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_area_neighbourhoods"       # job 35: each warning or alert area split by neighbourhood (LSOA), with its deprivation score, rank and decile
 TBL_CONST_SITES         = f"{CATALOG}.{RESTRICTED_SCHEMA}.constituency_sites"            # job 35: each critical site inside each England constituency, with its rivers and sea band
 TBL_JOB35_CHECKPOINT   = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_area_exposure_tile_checkpoint"  # job 35: the per-tile sums, saved so a restart does not repeat the long tile step (one row, overwritten)
 TBL_AREA_SITES          = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_area_sites"                # job 35: each critical site inside each warning or alert area, with its rivers and sea band

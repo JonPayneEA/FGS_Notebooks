@@ -192,7 +192,7 @@ def find_iod_links(html: str, base: str = "https://www.gov.uk") -> list:
 
 def iod_lsoa_table(raw: pd.DataFrame):
     """
-    One row per LSOA from the IoD2025 file: lsoa, imd_score, imd_rank (1 most deprived), imd_decile (1 most deprived 10 per cent), and each
+    One row per LSOA from the IoD2025 file: lsoa, lsoa_name where present, imd_score, imd_rank (1 most deprived), imd_decile (1 most deprived 10 per cent), and each
     domain's decile where present (domain_<name>_decile). Columns are found by their text. Returns (table, report).
     """
     cols = {c: _norm(c) for c in raw.columns}
@@ -209,6 +209,8 @@ def iod_lsoa_table(raw: pd.DataFrame):
     if code is None or dec is None:
         raise ValueError(f"Could not find the LSOA code and IMD decile columns. Columns present: {list(raw.columns)[:14]}")
     out = pd.DataFrame({"lsoa": raw[code], "imd_decile": pd.to_numeric(raw[dec], errors="coerce")})
+    name = pick(r"lsoa", r"name")
+    if name: out["lsoa_name"] = raw[name]
     if score: out["imd_score"] = pd.to_numeric(raw[score], errors="coerce")
     if rank: out["imd_rank"] = pd.to_numeric(raw[rank], errors="coerce")
     for c, n in cols.items():
