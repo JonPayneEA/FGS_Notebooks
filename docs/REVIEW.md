@@ -14,7 +14,7 @@ What is wrong, how sure I am, and what to do. Read on 24 December 2026 from `mai
 |---|---|---|---|
 | W2 | People counts for rapid flood guidance freeze at the first version of each update | High | Proved |
 | W1 | "Full rebuild" of the exposure figures rebuilds nothing | High | Proved |
-| F1 | Flood warnings wait behind steps that may take 43 minutes | High | Proved from the limits |
+| F1 | Flood warnings wait behind steps that may take 43 minutes. A normal run takes about a minute | Medium | Proved from the limits |
 | W6 | One late archive file loses a day of river readings | High | Proved |
 | W8 | Coastal warning areas linked by alert area appear on the first forecast day only | High | Proved |
 | W5 | A warning that flickers in the feed is recorded as ended | High | Proved |
@@ -170,7 +170,7 @@ SELECT source, COUNT(*) AS cells FROM prd_dash_lab.flood_forecasting_unrestricte
 
 | ID | What happens, and to whom | Where | Trigger | Fix | Severity | Size |
 |---|---|---|---|---|---|---|
-| F1 | Warnings are fourth in line. The steps before them have limits adding up to 43 minutes. The whole chain adds up to 83, and a long run makes the next one skip | `master/Master_polling.ipynb:212` to `:457` | A slow forecast API during a flood | Run 11 and 13 first | High, proved from the limits. Real times not known | S. Changes order only |
+| F1 | Warnings are fourth in line. The steps before them have limits adding up to 43 minutes. The whole chain adds up to 83, and a long run makes the next one skip | `master/Master_polling.ipynb:212` to `:457` | A slow forecast API during a flood | Run 11 and 13 first | Medium, proved from the limits. The owner reports about a minute for a normal run, so this bites only when a feed is slow | S. Changes order only |
 | F2 | One call, no second try. An empty or short reply closes every missing warning, in the app and in the log | `jobs/11_flood_warnings_ingest.ipynb:382` | A partial reply | Try again. If many vanish at once, ask twice before believing it | High if it occurs. Suspected | S. Changes behaviour |
 | F3 | A failure of the MP or storm step ends the weekly run. New warning areas are then in place without their lookup, so warnings there drop out of the constituency tables | `master/Master_weekly.ipynb:130`, `:188` | The Parliament API is down on a Sunday, or the storm page changes | Run every step. Fail at the end, as polling does | Medium, proved | S |
 | F4 | A failed forum or authority load is printed, and the run says success | `master/Master_weekly.ipynb:206`, `:230` | ONS renames a service, which has happened | Report it at the end | Medium, proved | S |
@@ -184,7 +184,7 @@ SELECT source, COUNT(*) AS cells FROM prd_dash_lab.flood_forecasting_unrestricte
 | F12 | Job 39 leaves a row marked "running" for ever on each week it has nothing to do | `jobs/39_clip_nafra_to_areas.ipynb:134` | Every quiet week | Close the row before leaving | Low, proved | S |
 | F13 | Health does not look at the archive's age or gaps, the age of areas, lookup, storms or thresholds, or at forums and authorities | Job 22 | Any of them stops | Add checks that warn | Medium, proved | S |
 | F14 | A tile that failed in job 33 can be marked as done, because centre points are added to it | `jobs/33_build_address_points.ipynb:263` | A tile fails on the first build | Count only real addresses as done | Medium, proved | S |
-| F15 | A forecast re-issued after 23:00 UTC waits until 09:00 | `config.py:205` | An overnight upgrade | Ask all night. The call is cheap | Medium, proved | S. Changes behaviour |
+| F15 | A forecast re-issued after 23:00 UTC waits until 09:00 | `config.py:205` | An overnight upgrade | Ask all night. The call is cheap | Closed. The owner says the statement is not re-issued overnight | None |
 | F16 | Areas change weekly, people counts by hand. New areas have none | Job 03, `Master_exposure` | Any new area | Run 35 when areas change | Medium, proved | M |
 | F17 | The weekly and quarterly runs can both run job 06 at once | Both masters | The first of a quarter is a Sunday | Move the quarterly run | Low, proved | S |
 | F18 | The Schedule button runs the working copy, not `main` | [SCHEDULING.md](SCHEDULING.md) | Someone switches branch in the workspace | Jobs that read `main` | Medium. From Databricks' documentation, extract only | M |
@@ -314,7 +314,7 @@ Four changes make up nearly all of it.
 | 12 | Load every missing archive day. Delete only what is held | W6 | S | Done, `claude/notebooks-review-fixes` |
 | 13 | Count rapid flood guidance again when it changes | W2 | S | Done, `claude/notebooks-review-fixes` |
 | 14 | Linked coastal areas on every day | W8 | S | Done, `claude/notebooks-review-fixes` |
-| 15 | Convert mAOD thresholds before trusting a bare "m" | W3 | S | Waits for you |
+| 15 | Convert mAOD thresholds before trusting a bare "m" | W3 | S | Not wanted. The owner leaves it as it is |
 | 16 | Second try, and a check on sudden mass closure of warnings | F2 | S | Waits for you |
 | 17 | Log a warning that returns, and join its spells | W5 | M | Done, `claude/notebooks-review-fixes` |
 | 18 | Fall back to the saved copy of a failed site source | W4 | S | Done, `claude/notebooks-review-fixes` |
@@ -324,23 +324,31 @@ Four changes make up nearly all of it.
 | 22 | Leave out past days from the situation | W9 | S | Waits for you |
 | 23 | Replace rows in one step | F7 | M | Waits for you |
 | 24 | More health checks | F13 | S | Waits for you |
-| 25 | Ask for the forecast through the night | F15 | S | Waits for you |
+| 25 | Ask for the forecast through the night | F15 | S | Not needed. No overnight re-issue |
 | 26 | Judge timing for each gauge and area | W11 | S | Waits for you |
 | 27 | Move weekly, then polling, to Jobs | F18 | M | Waits for you |
+| 28 | Test each forecast polygon against the warnings that followed. New job 49, new table | D60 | M | Done, `claude/notebooks-review`. Changes no existing figure |
+| 29 | Compare an amended statement with its own first version | W13 | S | Agreed, not built |
+| 30 | Draft briefings from Low risk upwards: `BRIEFING_MIN_RISK_RANK` from 1 to 2 | D59 | S | Agreed, not built |
 
-Of the rest I would take 11 first. It is small, and it touches a live flood.
+Of the rest I would take 29 and 30 first, because they are agreed.
 
-## Questions only you can answer
+## What the owner has answered
 
-1. Which schedule is live: the button or the bundle? Can you make a job with several tasks?
-2. How long does a polling run take, and is it limited to one at a time?
-3. Did you mean a bare "m" to stand for metres above sea level?
-4. What do the queries under W2, W3, W6 and W7 return?
-5. Where are the fire authority, combined authority and HadUK-Grid files? Who owns the mapping, import list and thresholds files, and how often do they change?
-6. May this project have the National Receptor Dataset?
-7. Does the organisation have a supported Met Office forecast feed?
-8. When a fault changes past figures, do you want history corrected or left as issued?
-9. The questions at the end of [DECISIONS.md](DECISIONS.md).
+- The live schedule is the Schedule button. A normal polling run takes about a minute.
+- HadUK-Grid is a governed dataset on the platform. The fire and combined authority files are in a volume.
+- The mapping, import list and thresholds files belong to the owner's department and change quarterly. The thresholds file in use is dated 1 February 2026, so newer ones may not be loaded.
+- The project may use the National Receptor Dataset if it can get a copy. Its licence terms still need reading.
+- No supported Met Office forecast feed is available to this pipeline.
+- The rest are decisions D55 to D60 in [DECISIONS.md](DECISIONS.md).
+
+## Questions still open
+
+1. What do the queries under W2, W3, W6 and W7 return?
+2. Is polling limited to one run at a time, and does it run the current `Master_polling`? A minute is quick for about 12 notebooks.
+3. Can you make a job with several tasks?
+4. What are the paths of the HadUK-Grid data and the fire and combined authority files?
+5. The questions at the end of [DECISIONS.md](DECISIONS.md).
 
 ## What left the README
 

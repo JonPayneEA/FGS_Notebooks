@@ -26,6 +26,7 @@ Nobody should write to these tables by hand, except `economics_assumptions` and 
 | `fgs_changes_log` | One comparison between two statements | 18 | 24 | Overview | Per statement, kept | Open, live |
 | `fgs_constituency_exposure` | One constituency, calendar month and flood source, with days at each risk level | 21 | none | Exposure history | Nightly, replaced. Covers all stored statements | Open, live |
 | `ea_warning_fgs_coverage` | One alert or warning, with the forecast that covered it | 26 | none | Warnings vs FGS | Nightly, replaced | Open, live |
+| `fgs_polygon_outcomes` | One forecast shape, day and flood source, with the areas under it that had a warning | 49 | none | none | By hand, replaced. Covers all stored statements | Open, by hand |
 
 ## Warnings
 

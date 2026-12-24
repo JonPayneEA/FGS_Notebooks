@@ -29,7 +29,7 @@ Use the Environment Agency's own service for any decision about a live warning. 
 | What | Effect | How big | What would fix it |
 |---|---|---|---|
 | **Coastal warning areas linked through their alert area appear on the first day only.** Fault W8 | A three-day coastal risk shows fewer areas on days two and three, in the app and in draft briefings | Every multi-day coastal shape. Number of areas: not known | Count the day as part of the match |
-| A re-issue between 23:00 and 09:00 UTC waits until 09:00 | An overnight upgrade is missed for up to ten hours | Rare, and at the worst time. Finding F15 | Ask through the night |
+| A re-issue between 23:00 and 09:00 UTC would wait until 09:00 | An overnight upgrade would be missed for up to ten hours | Not expected: the statement is not re-issued overnight. Finding F15 | Nothing needed |
 | Early in the day, the latest statement is yesterday's | The "worst day" can already be past | Each morning until the new statement lands. Finding W9 | Leave out past days |
 | The forecast is broad | A constituency is flagged if a risk shape touches at least a tiny part of it. It does not mean flooding is expected there | By design | Nothing. Say so when quoting |
 | A warning area needs 25 per cent cover to count | An area the shape clips by a fifth is left out | By design. `config.py:285` | A lower setting would flag more areas |
@@ -94,7 +94,7 @@ Use the Environment Agency's own service for any decision about a live warning. 
 | **A warning that drops out of the feed and returns unchanged is recorded as ended.** Fault W5 | Its length is cut short | Every flicker in the feed. Not known | Give the return its own record |
 | Two records are joined | The file and the live log were made in different ways | At the join in 2026 | Mark which side each row came from |
 | Lead times are compared with the first area only, where a gauge serves several | A warning in the second area is never judged. Finding W11 | Not known | Judge each pair |
-| "Under a forecast shape" is not "forecast correctly" | It says the area was covered, not that the forecast was right | By design | A real verification study |
+| Jobs 26 and 49 test the forecast against warnings, not floods | A warning can be issued with no flood, and a flood can come with no warning | By design. Surface water cannot be tested at all | Compare with recorded floods |
 
 ## MPs and briefings
 

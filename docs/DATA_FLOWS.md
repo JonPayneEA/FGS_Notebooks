@@ -13,6 +13,7 @@ Every arrow was read from the notebooks on `main`. Jobs 45 to 48 are on the bran
 | Jobs 15, 16 with `WISKI_Mapping.csv` and `Import_Timeseries.csv` | By hand | Gauge names and identifiers |
 | Jobs 17, 28, 27 with the thresholds CSV | By hand | Threshold levels in the app |
 | Job 44 with a folder of HadUK-Grid files | By hand | Rain gauge reference lines |
+| Job 49 | By hand | The test of the forecast against warnings |
 | Jobs 02, 08, 12, 24, 43 | By hand, once | Nothing. They fill in the past |
 | `UPDATE economics_assumptions` | By hand | Damage figures |
 | `status` and `reviewed_by` in `mp_briefing_drafts` | By hand | The record of which drafts a person has read |
@@ -37,6 +38,8 @@ flowchart LR
     EXP[("fgs_constituency_exposure")]:::open
     J26["26 warning coverage"]:::job
     COV[("ea_warning_fgs_coverage")]:::open
+    J49["49 polygon outcomes"]:::job
+    OUT[("fgs_polygon_outcomes")]:::open
     APP{{"Flood Planning App"}}:::app
     FFC --> J01 --> STM
     FFC -.-> J02 -.-> STM
@@ -46,6 +49,7 @@ flowchart LR
     J07 --> LOG
     INT --> J21 --> EXP --> APP
     INT --> J26 --> COV --> APP
+    INT -.-> J49 -.-> OUT
     INT --> APP
     classDef src fill:#fff3d6,stroke:#8a5a00,color:#000
     classDef job fill:#dbe9ff,stroke:#1f4e9c,color:#000
@@ -66,6 +70,9 @@ The Flood Guidance Statement (FGS) is the national five-day flood forecast. Job 
 | **18** `18_fgs_changes` | Polling | Compares the latest statement with the one before |
 | **21** `21_fgs_constituency_exposure` | Daily | Counts days at each risk level, by constituency and month |
 | **26** `26_warning_fgs_coverage` | Daily | Says whether each warning had a forecast polygon over it, and when |
+| **49** `49_fgs_polygon_outcomes` | By hand | Says whether a warning followed under each forecast polygon |
+
+Jobs 26 and 49 also read `ea_warning_episodes`. Together they test the forecast: 26 finds the warnings it missed, 49 the polygons that came to nothing.
 
 Users: Overview, Event replay, Previous forecasts, Exposure history, Warnings vs FGS.
 
