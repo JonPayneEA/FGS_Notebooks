@@ -36,7 +36,7 @@ What was decided, why, and whether it still holds. The **source** column says wh
 | No. | Decision | Date | Why | Rejected | Affects | Holds? | Source |
 |---|---|---|---|---|---|---|---|
 | D20 | Keep an add-only log of warnings | 14 Oct 2026 | The feed shows only the present | | 11 | Yes | `README.md`, "Starting over" |
-| D21 | Treat an empty feed as a quiet day | 14 Oct 2026 | The last warnings must be able to close | Refusing an empty reply | 11 | In doubt for a cut-short reply | `jobs/11_flood_warnings_ingest.ipynb:393` |
+| D21 | Treat an empty feed as a quiet day | 14 Oct 2026 | The last warnings must be able to close | Refusing an empty reply | 11 | In doubt for a cut-short reply | `jobs/11_flood_warnings_ingest.ipynb:395` |
 | D22 | Give each log row a number made from its content | Not recorded | A repeated run cannot add a row twice (inferred) | A random number | 11 | In doubt. It hides a warning that returns | `jobs/11_flood_warnings_ingest.ipynb:531` |
 | D23 | Load the message history once and extend it from the log | 21 Oct 2026 | A scheduled run needs no file | Loading it each time | 25 | Yes | PR 27 |
 | D24 | Ask whether a warning was under a forecast shape, not whether the forecast was right | 22 Oct 2026 | Reason not recorded. A verification job came first and was replaced the same day | Verification scores | 26 | Yes | PR 28, PR 29 |

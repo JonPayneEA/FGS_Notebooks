@@ -14,13 +14,11 @@ whole polling run happens every 15 minutes.
 
 ---
 
-## Data model
+## Documents
 
-Every table the pipeline builds, grouped by what it is for, with the job (notebook) that builds each one. A thick border marks the restricted schema. The dashed arrows are the tables the Flood Planning App reads most directly. Open the [SVG](docs/data_model.svg) to zoom in, or the [PNG](docs/data_model.png).
+**New here? Read [docs/START_HERE.md](docs/START_HERE.md).** It has the whole pipeline on one page and says which document answers which question.
 
-![The FGS pipeline data model: tables by domain, the jobs that build them and the sources they come from](docs/data_model.svg)
-
-The diagram is generated from `docs/data_model.py`. When a job or a table changes, edit the `TABLES` and `EDGES` lists there, run `python docs/data_model.py` (it needs Graphviz) and commit both images.
+This README covers setting up, first runs, and queries. The older data model picture is still in [docs/data_model.svg](docs/data_model.svg), but it leaves out several tables: use [docs/DATA_FLOWS.md](docs/DATA_FLOWS.md) instead.
 
 ---
 
@@ -175,63 +173,13 @@ already exist. Run `Master_polling` once by hand before scheduling the masters.
 
 ### 5. Scheduling
 
-Schedule the four master notebooks with the Databricks notebook scheduler (see
-`workflows/scheduling_guide.md`), **or** deploy `workflows/databricks_workflows.yml`
-as a bundle (`databricks.yml`) if you have Workflows permissions. Use one or the
-other, never both.
-
-`Master_polling` runs **every 15 minutes**. The EA flood warnings API and the EA
-real-time readings API both refresh every 15 minutes, and every step is idempotent
-and exits quickly when nothing is new. Only one run happens at a time, so a run
-longer than 15 minutes makes the next one skip: check the run durations in
-Databricks, and slacken to 30 minutes if they approach 15.
+See [docs/SCHEDULING.md](docs/SCHEDULING.md) for what runs when, and [workflows/scheduling_guide.md](workflows/scheduling_guide.md) for the clicks. Use the masters or the bundle, never both. Do not deploy the bundle as it stands: it is out of date and would start at once.
 
 ---
 
-## Table inventory
+## Tables
 
-| Table | Refresh | Description |
-|---|---|---|
-| `fgs_statements` | Per FGS issue or modification | One row per statement. Replaced if the statement is modified. |
-| `fgs_risk_polygons` | Per FGS issue or modification | One row per geometry per source per day. `geometry_type` is `Polygon` or `LineString` (coastal polylines). |
-| `fgs_aoc_polygons` | Per FGS issue or modification | Area of Concern geometries, one row per polygon. Each carries `risk_area_block_id`, its link to `fgs_risk_blocks`. |
-| `fgs_risk_blocks` | Per FGS issue or modification | One row per risk area block, forecast day and flood source (impact, likelihood, risk). No geometry. The link between `fgs_risk_polygons` and `fgs_aoc_polygons`. |
-| `ea_flood_warning_areas` | Weekly | EA Flood Warning Areas. |
-| `ea_flood_alert_areas` | Weekly | EA Flood Alert Areas. |
-| `parliamentary_constituencies` | Quarterly | ONS constituency boundaries. |
-| `mp_contact_details` | Weekly | Current MPs and contact details. |
-| `ea_area_constituency_lookup` | Weekly / quarterly | Static spatial join: EA areas to constituencies (real overlaps only). |
-| `fgs_ea_area_intersections` | Per FGS issue | FGS geometries (from the source chosen in `FGS_GEOMETRY_SOURCE`, tagged `geometry_source`) intersecting EA areas. Polygons need 25% coverage of the EA area; lines (coastal) have `intersection_pct` NULL. |
-| `fgs_constituency_intersections` | Per FGS issue | FGS geometries intersecting constituencies (any real overlap), tagged `geometry_source`. |
-| `fgs_intersections_log` | Per FGS issue | One row per statement and `geometry_source` once intersected, with the `last_modified_at` it was computed at. |
-| `ea_rt_readings_bronze` | Daily (10, 23:00 UTC) | EA real-time readings, partitioned by `reading_date`. The archive for a day is generated at 22:00 the day after, so this is one to two days behind: see `ea_rt_readings_live`. |
-| `ea_rt_measure_register` | Daily (new measures) | One row per measure, enriched from the station API. |
-| `ea_rt_readings_live` | Every poll (23) | The live tail of EA real-time readings, every site: the last few days, polled from the EA API every 15 minutes. The daily archive lands one to two days late, so this covers the gap. Job 10 releases each day from it once that day is in bronze. |
-| `ea_rt_latest` (view) | Every poll (23) | The newest live reading per measure. A map colours from this. |
-| `ea_rt_readings_all` (view) | Every poll (23) | The archive and the live tail as one series. Bronze wins for any day it holds, so there are no duplicates. `source` says which. |
-| `flood_warnings_current` | Every poll | Live state of EA flood warnings and alerts. |
-| `flood_warnings_log` | Every poll | Append-only log of NEW / SEVERITY_CHANGE / MESSAGE_CHANGE / CLOSED events. |
-| `ea_warning_messages_history` | Once (25, with `source_path`) | The EA message history file, cleaned and stored once. A closed record: it does not change. |
-| `ea_warning_episodes` | Every poll, at most hourly (25) | Each run of a flood alert, flood warning or severe flood warning in force in an area, with start, end and duration, from the EA message history and `flood_warnings_log`. |
-| `ea_warning_periods` | Every poll, at most hourly (25) | Each run at one level inside an episode, so a warning that goes severe has three periods. |
-| `fgs_constituency_mp_contacts` | Every poll | The latest complete FGS forecast (proactive): one row per geometry, day, source and constituency, with the sitting MP and contact details. |
-| `flood_warning_constituency_contacts` | Every poll | Current warnings and alerts, one row per constituency each overlaps, with the sitting MP and contact details. |
-| `fgs_changes_log` | Every poll (18) | One row per statement compared, with the number of differences. A zero means the comparison ran and nothing moved on the days both statements cover; no row means 18 has not compared that statement. It also holds `flagged_*` and `medium_plus_*`: how many constituencies each statement flags over all five of its own days, so "30 at Very Low yesterday, none today" shows even when those days have rolled off. |
-| `fgs_constituency_changes` | Every poll (18) | What changed against the previous statement, per constituency, forecast day and flood source. History: rows for each statement are kept. |
-| `constituency_flood_situation` | Every poll (19) | One row per constituency: worst forecast risk and when, risk by day, escalation flag, warnings and alerts in force, and the MP. |
-| `mp_briefing_drafts` | Every poll (20) | DRAFT briefings for MPs whose constituency is forecast at risk, including how many flood warning and alert areas lie under the forecast. Nothing is sent. `status` starts as `draft`. |
-| `fgs_constituency_exposure` | Daily (21) | Days each constituency sat at each risk rank, by calendar month and flood source. Sparse. |
-| `ea_warning_fgs_coverage` | Daily (26) | Each alert and warning, and whether and when an FGS polygon covered its issue day: the earliest covering statement at each risk rank, and the worst rank on the issue day and on later days. |
-| `pipeline_health` | Every poll (22) | One row per health check (age and completeness of the outputs, including the age of the live readings), plus an overall row. |
-| `ea_administrative_areas` | Manual | EA and Natural England administrative boundaries. |
-| `ea_rt_stations` | Manual (15) | Every EA real-time station, one row per station, from the stations API. |
-| `ea_rt_station_measures` | Manual (15) | One row per measure, keyed by `stationReference`. |
-| `ea_rt_telemetry_mapping` | Manual (16) | The telemetry mapping file (TelemetryID, FFFS id, WISKI id, gauge name), each row matched to a measure on station and parameter, with a status and a reason. |
-| `ea_rt_measures_mapped` (view) | Manual (16) | The measure register with each measure's gauge name, FFFS id and WISKI id. |
-| `ea_rt_wiski_lookup` (view) | Manual (16) | Matched measures that carry a WISKI id. Was a station-only join; now a view over the telemetry mapping. |
-| `ea_thresholds_all` | Manual (17) | Flood thresholds from the restricted volume. Lives in the restricted schema, `flood_forecasting_restricted`. |
-| `ea_fw_timing_validation` | Manual (27) | One row per RES crossing, or per warning with none: on time, too short, late, missed, with lead time against target. Restricted schema. |
-| `ea_fw_threshold_gauge_links` | Manual (28) | Observed flood warning thresholds, each linked to the gauge measure that agrees on FFFS_ID, parameter family and unit. Restricted schema. |
+Every table, who writes it, who reads it and how it is refreshed: [docs/TABLE_CATALOGUE.md](docs/TABLE_CATALOGUE.md).
 
 ### Risk matrix labels
 
@@ -369,73 +317,9 @@ flowchart TD
     P5 --> I(["Schedule the four masters"])
 ```
 
-### Polling (Master_polling, every 15 minutes)
+### Scheduled runs
 
-Every step runs on every poll. A failure is recorded and the later steps still
-run, then the notebook raises at the end so the run is marked as failed. The
-exit values (`outside_window`, `no_change`, `no_work`) are normal outcomes, not
-failures. The one exception to "a failure is raised at the end" is step 0, the live
-readings: a failure there is printed and shown in the summary but does not fail the
-run, so a bad spell at the EA cannot fire the alert that protects the FGS and
-warnings. The `ea_live_readings_age` health check in step 9 warns, and never fails,
-if the newest live reading is over an hour old.
-
-```mermaid
-flowchart TD
-    start(["Master_polling run"]) --> S0["Step 0: 23_ea_rt_live_readings<br/>(first, 3 minute timeout)"]
-    S0 --> W0["Latest reading of every measure into ea_rt_readings_live<br/>Exit success, or skipped_recent if filled under 10 minutes ago"]
-    W0 --> S1["Step 1: 01_ingest_fgs"]
-    S1 --> D0{"Inside the UTC<br/>polling window?"}
-    D0 -- no --> X0["Exit outside_window"]
-    D0 -- yes --> D1{"New or modified<br/>statement?"}
-    D1 -- no --> X1["Exit no_change"]
-    D1 -- yes --> W1["Replace risk and AOC rows,<br/>then the statement row<br/>Exit success"]
-    X0 --> S2
-    X1 --> S2
-    W1 --> S2["Step 2: 07_compute_intersections<br/>(incremental)"]
-    S2 --> D2{"Statements without an<br/>up-to-date log entry?"}
-    D2 -- no --> X2["Exit no_work<br/>(nothing to compute)"]
-    D2 -- yes --> W2["Per statement: delete and rewrite<br/>EA and constituency rows,<br/>then write the log row<br/>Exit success"]
-    X2 --> S3
-    W2 --> S3["Step 3: 14_fgs_constituency_contacts<br/>(proactive)"]
-    S3 --> W3["Rebuild the latest complete forecast<br/>x constituencies x MP contacts<br/>Exit success"]
-    W3 --> S4["Step 4: 11_flood_warnings_ingest<br/>(no window check)"]
-    S4 --> W4["Append NEW, CHANGE and CLOSED events<br/>to the log, then overwrite current state<br/>Exit success or no_change"]
-    W4 --> S5["Step 5: 13_warning_constituency_contacts<br/>(reactive, no window check)"]
-    S5 --> W5["Rebuild warnings x constituencies x MP contacts<br/>Exit success"]
-    W5 --> S6["Step 6: 18_fgs_changes"]
-    S6 --> W6["Compare the latest complete statement with the previous one<br/>Exit success or no_previous"]
-    W6 --> S7["Step 7: 19_constituency_flood_situation"]
-    S7 --> W7["One row per constituency: forecast, warnings, MP<br/>Exit success"]
-    W7 --> S8["Step 8: 20_mp_briefing_drafts"]
-    S8 --> W8["Drafts only, never sent. Refuses if step 7 is out of date<br/>Exit success"]
-    W8 --> S9["Step 9: 22_pipeline_health"]
-    S9 --> W9["Write one row per check. Raises if a check fails<br/>Exit success"]
-    W9 --> D3{"Did any step fail?"}
-    D3 -- yes --> F(["Raise: run marked failed"])
-    D3 -- no --> OK(["Exit success"])
-```
-
-### Daily (Master_daily, 23:00 UTC)
-
-```mermaid
-flowchart TD
-    A["10_ea_rt_daily_archive"] --> B{"Yesterday's partition<br/>already in Bronze?"}
-    B -- "yes, force = false" --> R0["Release that day from ea_rt_readings_live<br/>(in case an earlier run did not)"]
-    R0 --> Z(["Skip: exit success"])
-    B -- no --> C["Download yesterday's CSV"]
-    C --> D{"File available?"}
-    D -- "no (404)" --> X(["Exit no_file: master fails,<br/>re-run later"])
-    D -- yes --> E["Replace the reading_date partition<br/>in ea_rt_readings_bronze"]
-    E --> R["Release that day from ea_rt_readings_live<br/>(by day, and by measure and time)"]
-    R --> F{"New measure URIs not in<br/>the register?"}
-    F -- no --> Z2(["Exit success"])
-    F -- yes --> G["09_ea_rt_measure_register<br/>enrich new stations, merge new measures"]
-    G --> Z2
-    M(["Master_daily run"]) --> A
-    M --> X1["21_fgs_constituency_exposure<br/>(independent of the archive)"]
-    X1 --> X2["Rebuild constituency x month x source exposure<br/>Exit success"]
-```
+What each master runs, in what order, and what happens when a step fails: [docs/SCHEDULING.md](docs/SCHEDULING.md). The exit values `outside_window`, `no_change` and `no_work` are normal, not failures.
 
 ### Live readings and the daily archive
 
@@ -482,7 +366,7 @@ own date at a day boundary. `source` says which table a row came from. Join to
 `ea_rt_measure_register` or `ea_rt_stations` on `measure_uri` for station details.
 
 Schedule: step 0 of `Master_polling`, so every 15 minutes, which is the rate the EA API
-refreshes. It is not fatal to the run (see "Polling"). If you also want it on its own
+refreshes. It is not fatal to the run (see [docs/SCHEDULING.md](docs/SCHEDULING.md)). If you also want it on its own
 schedule, schedule `jobs/23_ea_rt_live_readings` directly: it skips itself if the table
 was filled in the last 10 minutes, so it cannot double-call the API. Show the Open
 Government Licence attribution wherever the readings are displayed.
@@ -500,27 +384,6 @@ FROM prd_dash_lab.flood_forecasting_unrestricted.ea_rt_readings_all
 WHERE reading_date >= current_date() - 3
 GROUP BY measure_uri, date_time HAVING COUNT(*) > 1 LIMIT 20;
 ```
-
-### Weekly (Sunday 02:00 UTC) and quarterly (or after an election)
-
-```mermaid
-flowchart TD
-    subgraph WEEKLY["Master_weekly"]
-        W3["03 refresh_ea_flood_areas"]
-        W4["04 refresh_mp_details"]
-        W6["06 compute_lookup"]
-        W3 --> W6
-        W4 --> W6
-    end
-    subgraph QUARTERLY["Master_quarterly"]
-        Q5["05 refresh_boundaries"]
-        Q6["06 compute_lookup"]
-        Q5 --> Q6
-    end
-```
-
-In the workflow definition the two weekly refreshes run in parallel. In
-`Master_weekly` they run one after the other.
 
 ### History is an archive: nothing recomputes it
 
@@ -554,65 +417,9 @@ logic, never as routine. It overwrites the archive.
 
 ### How the tables are built
 
-```mermaid
-flowchart LR
-    FFC[("FFC API v3")] -->|"01 / 02"| STM["fgs_statements"]
-    FFC -->|"01 / 02"| RISK["fgs_risk_polygons"]
-    FFC -->|"01 / 02"| AOC["fgs_aoc_polygons"]
-    FFC -->|"01 / 02"| BLK["fgs_risk_blocks"]
-    BLK -.->|"gives AOC its risk"| AOC
-    AOC -.->|"07, when aoc"| EAI
-    AOC -.->|"07, when aoc"| CONI
-    EAG[("EA geoservices")] -->|"03"| EAA["ea_flood_warning_areas<br/>ea_flood_alert_areas"]
-    ONS[("ONS")] -->|"05"| CON["parliamentary_constituencies"]
-    PAR[("Parliament API")] -->|"04"| MP["mp_contact_details"]
-    EAA -->|"06"| LOOK["ea_area_constituency_lookup"]
-    CON -->|"06"| LOOK
-    RISK -->|"07"| EAI["fgs_ea_area_intersections"]
-    EAA -->|"07"| EAI
-    RISK -->|"07"| CONI["fgs_constituency_intersections"]
-    CON -->|"07"| CONI
-    EAR[("EA flood monitoring API")] -->|"11"| CUR["flood_warnings_current"]
-    CONI -->|"14"| FC["fgs_constituency_mp_contacts"]
-    MP -->|"14"| FC
-    CUR -->|"13"| WC["flood_warning_constituency_contacts"]
-    LOOK -->|"13"| WC
-    MP -->|"13"| WC
-    STM -->|"07"| LOG["fgs_intersections_log"]
-    EAI -.->|"written before"| LOG
-    CONI -.->|"written before"| LOG
-    CONI -->|"18"| CHG["fgs_constituency_changes"]
-    CONI -->|"18"| CLOG["fgs_changes_log"]
-    FC -->|"19"| SIT["constituency_flood_situation"]
-    WC -->|"19"| SIT
-    CHG -->|"19"| SIT
-    SIT -->|"20"| BRF["mp_briefing_drafts"]
-    EAI -->|"20, areas under the forecast"| BRF
-    LOOK -->|"20, areas under the forecast"| BRF
-    CONI -->|"21, daily"| EXP["fgs_constituency_exposure"]
-    SIT -->|"22"| HLTH["pipeline_health"]
-    EARTAPI[("EA real-time readings API")] -->|"23, every poll"| LIVE["ea_rt_readings_live"]
-    EARCH[("EA readings archive")] -->|"10, daily"| BRZ["ea_rt_readings_bronze"]
-    LIVE -->|"23"| RTALL["ea_rt_latest and ea_rt_readings_all (views)"]
-    BRZ -->|"23"| RTALL
-```
+See the diagrams in [docs/DATA_FLOWS.md](docs/DATA_FLOWS.md).
 
-There are two contact tables, one for each way of looking at flood risk.
-`fgs_constituency_mp_contacts` is proactive: it starts from the forecast (the
-FGS), so an MP can be told before any warning exists.
-`flood_warning_constituency_contacts` is reactive: it starts from warnings the EA
-has already issued (`11`), through the spatial lookup (`06`). Both end at the
-sitting MP (`04`). The
-other EA real-time tables are separate: `10` lands `ea_rt_readings_bronze`, `09`
-builds `ea_rt_measure_register` from it, `23` keeps `ea_rt_readings_live` (the live
-tail over the one to two days before the archive arrives) and the two views that read
-through it, and `11` also appends to `flood_warnings_log`.
-
-The products sit on top: `18` compares the latest two statements into
-`fgs_constituency_changes` and `fgs_changes_log`, `19` folds the forecast, warnings
-and changes into one row per constituency, `20` drafts MP briefings from that and
-from the areas under the forecast, `21` counts exposure by month, and `22` checks the
-age and completeness of it all.
+There are two contact tables. `fgs_constituency_mp_contacts` starts from the forecast, so an MP can be told before any warning exists. `flood_warning_constituency_contacts` starts from warnings already issued.
 
 ### How re-runs stay safe
 
@@ -1142,54 +949,7 @@ ones. See "History is an archive" above.
 
 ## Files
 
-```
-.
-├── config.py                          All settings -- edit this first
-├── databricks.yml                     Asset bundle (only if you use Workflows)
-├── utils/
-│   ├── helpers.py                     Parsing, API access, idempotent writes
-│   └── geo.py                         GeoPandas helpers (06 and 07 only)
-├── jobs/
-│   ├── 01_ingest_fgs                  Live polling and ingest
-│   ├── 02_backfill_fgs                Historical backfill (re-runnable)
-│   ├── 03_refresh_ea_flood_areas      Weekly EA area refresh
-│   ├── 04_refresh_mp_details          Weekly MP contact refresh
-│   ├── 05_refresh_boundaries          Quarterly constituency refresh
-│   ├── 06_compute_lookup              EA area / constituency spatial join
-│   ├── 07_compute_intersections       FGS geometry intersection computation
-│   ├── 08_ea_rt_archive_back          One-off EA real-time backfill
-│   ├── 09_ea_rt_measure_register      EA measure register
-│   ├── 10_ea_rt_daily_archive         Daily EA real-time archive ingest
-│   ├── 11_flood_warnings_ingest       EA flood warnings current state + log
-│   ├── 13_warning_constituency_contacts  Current warnings x constituencies x MPs
-│   ├── 14_fgs_constituency_contacts   Latest FGS forecast x constituencies x MPs
-│   ├── 18_fgs_changes                 What changed since the previous statement
-│   ├── 19_constituency_flood_situation  One row per constituency
-│   ├── 20_mp_briefing_drafts          Draft MP briefings (never sent)
-│   ├── 21_fgs_constituency_exposure   Days at each risk rank, by month
-│   ├── 22_pipeline_health             Age and completeness checks
-│   ├── 23_ea_rt_live_readings         Live tail of EA real-time readings, every site
-│   ├── 24_backfill_mp_briefing_drafts Drafts for earlier statements, to review after the event (manual)
-│   ├── 25_warning_history_periods     Start, end and duration of every alert and warning, from the message history (manual)
-│   ├── 26_warning_fgs_coverage        Whether each alert and warning was under an FGS polygon, and when
-│   ├── 12_ea_area_boundaries_download EA administrative boundaries (manual)
-│   ├── 15_rt_station_measure_register All EA stations and measures (manual)
-│   ├── 16_build_wiski_lookup          Telemetry mapping matched to measures: gauge names, FFFS and WISKI ids (manual)
-│   ├── 17_build_thresholds_table      Flood thresholds into the restricted schema (manual)
-│   ├── 27_fw_timing_validation        Was each flood warning out before the RES level, by the target lead time (manual, restricted)
-│   ├── 29_load_census_deprivation     Census 2021 by output area and the IoD2025 by LSOA, for the exposure grid (manual)
-│   └── 28_link_thresholds_to_gauges   Observed flood warning thresholds linked to gauge measures, restricted schema (manual)
-├── master/                            Schedule these notebooks
-│   ├── Master_polling, Master_daily, Master_weekly, Master_quarterly, Master_exposure (by hand)
-├── explore/
-│   └── Explore_live_readings          Filter and plot the readings, with an archive | live line (by hand)
-├── dashboards/
-│   └── fgs_flood_situation.lvdash.json  AI/BI dashboard (untested import)
-├── tests/                             pytest suite for the parsing, spatial and wording helpers
-└── workflows/
-    ├── databricks_workflows.yml       Workflow definitions (optional)
-    └── scheduling_guide.md            Notebook scheduler instructions
-```
+`config.py` holds every setting. `jobs/` holds the numbered notebooks, `master/` the notebooks to schedule, `utils/` the shared code, `explore/` notebooks to run by hand, `dashboards/` one dashboard to import, `tests/` the tests. Each job is described in [docs/DATA_FLOWS.md](docs/DATA_FLOWS.md).
 
 ## Exploring the readings: `explore/Explore_live_readings`
 
