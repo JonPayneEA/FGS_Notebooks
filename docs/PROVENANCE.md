@@ -257,7 +257,7 @@ The app shows an OGL notice, an Environment Agency real-time notice and a HadUK-
 - **What we do:** the app multiplies them by homes in each band.
 - **If someone mistypes:** job 38's checks catch it only when someone runs job 38.
 
-## Used only by the pilot, not on main
+## Used only by the proof of concept, jobs 45 to 48
 
 ### S30 Met Office radar
 

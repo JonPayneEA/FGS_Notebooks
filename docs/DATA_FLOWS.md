@@ -2,7 +2,7 @@
 
 Nine groups of jobs. Each has a diagram, a short account and a table of its jobs. The shapes are explained in [START_HERE.md](START_HERE.md): slanted box for an outside source, plain box for a job, cylinder for an open table, double-sided box for a restricted table, hexagon for the app, dashed arrow for a step done by hand.
 
-Every arrow was read from the notebooks on `main`. Jobs 45 to 48 are on the branch `claude/cumbria-pilot` and are marked **not on main**.
+Every arrow was read from the notebooks. Jobs 45 to 48 are a **proof of concept**: experimental, and not for use in an incident.
 
 ## Every manual step in one place
 
@@ -382,10 +382,10 @@ flowchart LR
     RAD[/"Met Office radar bucket"/]:::src
     UKV[/"Met Office UKV bucket"/]:::src
     LID[/"EA flow lines<br/>and hydrology API"/]:::src
-    J45["45 radar, not on main"]:::job
-    J46["46 catchments, not on main"]:::job
-    J47["47 forecast rain, not on main"]:::job
-    J48["48 observed rain, not on main"]:::job
+    J45["45 radar, trial"]:::job
+    J46["46 catchments, trial"]:::job
+    J47["47 forecast rain, trial"]:::job
+    J48["48 observed rain, trial"]:::job
     RC[("radar_pictures, radar_clusters<br/>radar_cluster_areas, radar_grid_cells")]:::open
     GC[("gauge_catchments<br/>gauge_catchment_cells")]:::open
     CF[("catchment_rain_forecast<br/>catchment_rain_forecast_runs<br/>rain_map_forecast")]:::open
@@ -406,17 +406,17 @@ flowchart LR
     classDef app fill:#ece3fa,stroke:#5b3a9b,color:#000
 ```
 
-Only the top row is on `main`. The four pilot jobs cover Cumbria, except the radar job, which covers England. None is scheduled.
+The top row is in use. The other four jobs are the proof of concept. They cover Cumbria, except the radar job, which covers England. None is scheduled.
 
 HadUK-Grid is the Met Office's 1 km gridded rainfall record. Job 44 uses it to say what is normal at each rain gauge. In the pilot, job 46 traces the land that drains to each gauge, job 47 gives the forecast rain on it, and job 48 gives the rain that fell.
 
 | Job | Runs | What it does |
 |---|---|---|
 | **44** `44_build_rain_reference` | By hand | Normal, dry and wet rainfall lines for each rain gauge |
-| **45** `45_radar_intense_rain` | By hand. Not on main | Finds and tracks clusters of intense rain |
-| **46** `46_build_catchments` | By hand. Not on main | Traces the catchment of each river gauge in Cumbria |
-| **47** `47_catchment_rain_forecast` | By hand. Not on main | Forecast rain per catchment for every forecast run |
-| **48** `48_catchment_rain_observed` | By hand. Not on main | Rain that fell per catchment and hour |
+| **45** `45_radar_intense_rain` | By hand. Proof of concept | Finds and tracks clusters of intense rain |
+| **46** `46_build_catchments` | By hand. Proof of concept | Traces the catchment of each river gauge in Cumbria |
+| **47** `47_catchment_rain_forecast` | By hand. Proof of concept | Forecast rain per catchment for every forecast run |
+| **48** `48_catchment_rain_observed` | By hand. Proof of concept | Rain that fell per catchment and hour |
 
 Users: Rain gauges on `main`. The draft app on `claude/new-look` reads the pilot tables. Jobs 45 to 48 also read `ea_rt_stations` (45, 46), the warning areas (45), and `ea_rt_readings_all` (48), left off the diagram.
 

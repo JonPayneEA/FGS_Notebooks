@@ -82,11 +82,12 @@ Use the Environment Agency's own service for any decision about a live warning. 
 
 | What | Effect | How big | What would fix it |
 |---|---|---|---|
-| Gauges are sparse | A summer storm can fall between them | Always. Worst for surface water | Radar, in the pilot |
+| Gauges are sparse | A summer storm can fall between them | Always. Worst for surface water | Radar, in the trial |
 | The reference is the 1 km cell, not the gauge | A gauge in a valley is compared with an average that includes the hill | Not measured | Records from the gauge itself |
 | Nothing says how wet the ground is | The same rain floods in January and not in July | Large | Soil moisture. See [DATA_IMPORTS.md](DATA_IMPORTS.md) |
-| Pilot only: one forecast run, no spread | It does not say how sure the forecast is | Always | An ensemble, later |
-| Pilot only: catchments traced from ground shape | Culverts, pumps and transfers are invisible | 27 of 30 checked gauges within 10 per cent, from job 46 | A hydrologist's eye |
+| Trial only: one forecast run, no spread | It does not say how sure the forecast is | Always | An ensemble, later |
+| Trial only: catchments traced from ground shape | Culverts, pumps and transfers are invisible | 27 of 30 checked gauges within 10 per cent, from job 46 | A hydrologist's eye |
+| Trial only: one missed poll leaves an hour with no gauge figure | Job 48 needs all four quarter hours. Until the archive lands, a day or two later, it falls back on the radar for that hour, and says so in `method` | Not known. A query in CHECK_ON_DATABRICKS counts it | Fetch the last few hours of rain at each poll |
 
 ## Warning history
 
