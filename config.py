@@ -398,7 +398,9 @@ TBL_HAZARD_CELLS = f"{CATALOG}.{SCHEMA}.hazard_cells_100m"  # job 30: per 100 m 
 HAZARD_RES_M = 10          # the raster resolution the flood polygons are painted at (point lookups are within 7 m of a polygon edge)
 HAZARD_RASTER_DIR = f"/Volumes/{CATALOG}/{SCHEMA}/{EXTERNAL_VOLUME}/hazard_rasters"   # job 30: one .npz per source and 50 km tile; job 33 samples them at address points
 TBL_ADDRESS_POINTS = f"{CATALOG}.{RESTRICTED_SCHEMA}.exposure_address_points"   # job 33: one row per England UPRN (restricted schema): Census shares, deprivation, flood band ranks
-TBL_CRITICAL_SITES = f"{CATALOG}.{RESTRICTED_SCHEMA}.critical_sites"                  # job 31 (not yet built): one row per site; job 34 counts it per cell if it exists
+TBL_CRITICAL_SITES = f"{CATALOG}.{RESTRICTED_SCHEMA}.critical_sites"                  # job 31: one row per site; job 34 counts it per cell if it exists
+# job 31: what each source last gave, kept so one source can be fetched again without the others. Not read by the app.
+TBL_CRITICAL_SITES_RAW = {name: f"{TBL_CRITICAL_SITES}_raw_{name}" for name in ("gias", "ods", "osm")}
 TBL_EXPOSURE_GRID  = f"{CATALOG}.{RESTRICTED_SCHEMA}.exposure_grid_100m"              # job 34: one row per 100 m cell with people, exposure, band shares, critical sites and the score
 TBL_AREA_EXPOSURE       = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_area_exposure"             # job 35: one row per flood warning or alert area: gross, unique and split people by band, deprivation, critical sites
 TBL_AREA_OVERLAPS       = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_area_overlaps"             # job 35: each pair of areas of one kind that share addresses, with what they share
