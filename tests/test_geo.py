@@ -133,6 +133,14 @@ def test_a_warning_already_found_for_the_polygon_is_not_added_twice():
     assert sorted((r["poly_id"], r["ea_area_code"]) for r in again) == [(1, "FW2"), (2, "FW1"), (2, "FW2")]
 
 
+def test_linked_warnings_are_raised_on_every_day_the_alert_area_is_flagged():
+    from utils.geo import link_warnings_to_alerts
+    rows = [_row("WA1", "flood_alert", day_index=d) for d in (1, 2, 3)] + [_row("FW1", "flood_warning", day_index=2)]
+    new, _ = link_warnings_to_alerts(rows, _areas(), {"FWC", "FWT", "WAC"})
+    assert sorted((r["day_index"], r["ea_area_code"]) for r in new) == [
+        (1, "FW1"), (1, "FW2"), (2, "FW2"), (3, "FW1"), (3, "FW2")]        # FW1 on day 2 was already there
+
+
 def test_a_warning_row_never_raises_anything_and_no_alerts_means_no_links():
     from utils.geo import link_warnings_to_alerts
     assert link_warnings_to_alerts([_row("FW1", "flood_warning")], _areas(), {"FWC"})[0] == []

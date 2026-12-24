@@ -68,7 +68,8 @@ def link_warnings_to_alerts(rows, areas, type_codes):
     A coastal line, even widened, may not reach every flood warning area that sits inside a
     flagged flood alert area. Each warning area names its parent alert area (the `parent`
     field of the EA layer), so when an alert area is under a polygon its warning areas are
-    raised too. A warning area already present for the same polygon is not added again.
+    raised too, on every day the alert area is flagged. A warning area already present for the
+    same polygon and day is not added again.
 
     Args:
         rows:       EA intersection rows (dicts) found so far for ONE flood source.
@@ -90,15 +91,15 @@ def link_warnings_to_alerts(rows, areas, type_codes):
     children = {}
     for _, w in warn.iterrows():
         children.setdefault(str(w["parent"]).strip(), []).append((w["ea_area_code"], w["ea_area_name"]))
-    present = {(r["poly_id"], r["ea_area_code"]) for r in rows}
+    present = {(r["poly_id"], r["day_index"], r["ea_area_code"]) for r in rows}     # by day: a shape can be in force on several
     new_rows = []
     for r in rows:
         if r["ea_area_type"] != "flood_alert":
             continue
         for code, name in children.get(r["ea_area_code"], []):
-            if (r["poly_id"], code) in present:
+            if (r["poly_id"], r["day_index"], code) in present:
                 continue
-            present.add((r["poly_id"], code))
+            present.add((r["poly_id"], r["day_index"], code))
             new_rows.append(dict(r, ea_area_code=str(code or ""), ea_area_name=str(name or ""),
                                  ea_area_type="flood_warning", intersection_pct=None,
                                  link_type="parent_alert"))
