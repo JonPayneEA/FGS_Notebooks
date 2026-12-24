@@ -695,6 +695,17 @@ def mp_by_constituency_sql(tbl_mp_contacts: str) -> str:
 )"""
 
 
+def show_rows(display, frame, nothing: str) -> None:
+    """
+    Display a pandas table as text, or print `nothing` when it has no rows. Databricks raises
+    CANNOT_INFER_EMPTY_SCHEMA on an empty table, which fails a job after its work is done.
+    """
+    if len(frame):
+        display(frame.astype(str))
+    else:
+        print(nothing)
+
+
 # =============================================================================
 # IDEMPOTENT WRITES KEYED BY STATEMENT
 # =============================================================================

@@ -109,11 +109,12 @@ These settle questions the review raised. The source for each is the owner's rep
 | D59 | Draft briefings from Low risk upwards | 24 Dec 2026 | Very Low is not worth a draft | Any risk | 20, 24 | Yes. Replaces D47 | Owner |
 | D60 | Test the forecast from both sides: warnings it missed, and polygons that came to nothing | 24 Dec 2026 | To see how effective the statement is as a forecast | Coverage alone | 26, 49 | Yes. Completes D24 | Owner |
 | D61 | Treat jobs 45 to 48 as a proof of concept, on the open Met Office data | 24 Dec 2026 | The publisher offers that data for research and evaluation | Waiting for a supported feed | 45 to 48 | Yes. Look again if people come to rely on it | Owner |
+| D62 | Run jobs 45, 47 and 48 every hour on a schedule of their own | 24 Dec 2026 | The trial must not slow or fail the live run | Adding them to the polling master | 45, 47, 48 | Yes, while the trial lasts | Owner |
 
 **Provisional numbers.** Two settings were never based on evidence. The 25 per cent cover rule (D14) was made up. The score weights (D40) were suggested by Claude and not checked by anyone with flood expertise. Cumbria (D54) was also Claude's suggestion, and the pilot has no agreed test of success. Treat all three as open.
 
 ## Questions this leaves
 
-1. D14: does another cover rule give better answers? Job 49 prints two stricter ones.
+1. D14: job 49 ran on the full record on 24 December 2026. Rules of 50 and 75 per cent gave nearly the same picture as 25, so the choice matters little. Lower values were not tried.
 2. D40: who with flood expertise should set the score weights?
 3. D54: what would make the pilot a success? Suggested: a hydrologist accepts the outlines, the rain estimate is close to gauges left out of it, and a forecaster says it would have helped in a past flood.

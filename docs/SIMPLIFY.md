@@ -1,6 +1,6 @@
 # What could be simpler
 
-Ranked by how much goes away for the effort and the risk. Rank 1 and the MP lookup in rank 3 are done on `claude/notebooks-review`. The rest is a proposal.
+Ranked by how much goes away for the effort and the risk. Rank 1 and the MP lookup in rank 3 are done. The rest is a proposal.
 
 | Rank | Change | Goes away | Effort | Figures change | Verdict |
 |---|---|---|---|---|---|
