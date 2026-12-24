@@ -99,14 +99,51 @@ def parse_update(update: dict, ingested_at):
 
 
 def is_stored(stored: pd.DataFrame, update: dict) -> bool:
-    """Whether this version of the update is already stored: the same key with the same last_updated. `stored` has update_key and last_updated.
-    A modified update (same id, later last_updated) is therefore ingested again."""
+    """Whether this version of the update is already stored: the same key with the same last_updated and, where `stored` has n_valid, the same
+    number of valid polygons. `stored` has update_key and last_updated. A modified update (same id, later last_updated) is therefore ingested again,
+    and so is one whose polygons have expired without a new last_updated: the app reads n_valid to say whether guidance is in force.
+    Spark hands times back without a zone. They are UTC, so they are read as UTC here."""
     if stored is None or not len(stored):
         return False
-    key = update_key(update)
     lu = _ts(update.get("last_updated"))
-    s = stored[stored["update_key"].astype(str) == key]
-    return bool(len(s)) and any(pd.notna(lu) and pd.notna(x) and pd.Timestamp(x) == lu for x in s["last_updated"])
+    if pd.isna(lu):
+        return False
+    s = stored[stored["update_key"].astype(str) == update_key(update)]
+    same = pd.to_datetime(s["last_updated"], utc=True, errors="coerce") == lu
+    if "n_valid" in s:
+        same &= pd.to_numeric(s["n_valid"], errors="coerce") == parse_update(update, None)[0]["n_valid"]
+    return bool(same.any())
+
+
+RECHECK_DAYS = 7
+
+
+def older_still_valid(stored: pd.DataFrame, latest: dict, now) -> list:
+    """The stored updates, other than the latest, that still have a valid polygon and were last updated within RECHECK_DAYS. The API's latest reply never
+    mentions them again, so job 36 has to ask for the recent list to learn that their polygons have expired. Oldest first."""
+    if stored is None or not len(stored):
+        return []
+    at = pd.to_datetime(stored["last_updated"], utc=True, errors="coerce")
+    keys = stored["update_key"].astype(str)
+    old = (pd.to_numeric(stored["n_valid"], errors="coerce") > 0) & (at >= pd.Timestamp(now) - pd.Timedelta(days=RECHECK_DAYS)) & (keys != update_key(latest))
+    return [keys[i] for i in at[old].sort_values().index]
+
+
+def updates_to_count(updates: pd.DataFrame, counted: pd.DataFrame) -> list:
+    """The update_keys job 37 should count, in the order of `updates`: those never counted, and those job 36 has stored again since they were counted
+    (a revision under the same number, or polygons that have expired). `updates` has update_key and ingested_at; `counted` has update_key and
+    counted_at, one row per polygon. The oldest count of an update is the one compared, so a half-written count is done again."""
+    if counted is None or not len(counted):
+        return [str(k) for k in updates["update_key"]]
+    when = pd.to_datetime(counted["counted_at"], utc=True, errors="coerce")
+    first = when.groupby(counted["update_key"].astype(str)).min()
+    stored = pd.to_datetime(updates["ingested_at"], utc=True, errors="coerce")
+    out = []
+    for key, at in zip(updates["update_key"].astype(str), stored):
+        done = first.get(key, pd.NaT)
+        if pd.isna(done) or (pd.notna(at) and at > done):
+            out.append(key)
+    return out
 
 
 def _empty(cols):

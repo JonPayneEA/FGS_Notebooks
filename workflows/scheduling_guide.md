@@ -16,9 +16,9 @@
 # 5. Optionally add an email alert for failures (recommended)
 # 6. Click "Save"
 
-# You only schedule the four MASTER notebooks (polling, daily, weekly, quarterly).
-# The individual job notebooks (01_ through 12_) are called by the masters,
-# by relative path, so the repo can live in any workspace or Git folder.
+# You only schedule four MASTER notebooks (polling, daily, weekly, quarterly). The fifth,
+# Master_exposure, is run by hand. The job notebooks are called by the masters, or run by
+# hand (docs/SCHEDULING.md lists which). Masters call them by relative path, so the repo can live in any workspace or Git folder.
 #
 # If you DO have Workflows permissions you can deploy workflows/databricks_workflows.yml
 # instead (see databricks.yml). Use one approach or the other, never both.
@@ -114,7 +114,8 @@
 #
 # Lands yesterday's EA real-time archive file. The file for a day is generated
 # at 22:00 the following day, so do not schedule this earlier. If the file is
-# not there the run FAILS (exit "no_file"): re-run it later.
+# not there Master_daily FAILS (job 10 exits "no_file"). There is no need to re-run
+# it: each night job 10 also loads any day missing from the last 28.
 # =============================================================================
 
 

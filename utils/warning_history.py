@@ -157,11 +157,13 @@ def events_from_log(log: pd.DataFrame):
       MESSAGE_CHANGE        the same level with new text: an update, at time_message_changed.
       CLOSED                the area left the feed. If its last level was 4 the end is already
                             recorded; if not (the 4 was never seen) it is a switch off at the
-                            poll that noticed, marked closed_fallback.
+                            poll that noticed, marked closed_fallback. Not if the next row for the
+                            area is a NEW whose level was set before that poll: the area had only
+                            dropped out of the feed, and the warning was in force throughout.
 
     Returns:
         (events, report): events with ea_area_code, time, level, text, source, origin and kind,
-        and counts: rows, no_code, no_time, unknown_level, closed_fallback.
+        and counts: rows, no_code, no_time, unknown_level, closed_fallback, rejoined.
     """
     report = {"rows": int(len(log))}
     df = pd.DataFrame({
@@ -188,7 +190,17 @@ def events_from_log(log: pd.DataFrame):
     df.loc[fallback, "level"] = LEVEL_OFF
     df.loc[fallback, "kind"] = KIND_CLOSED
     report["closed_fallback"] = int(fallback.sum())
-    skip = is_closed & ~fallback
+    # A warning can drop out of the feed for a poll and come back. If the next row for the area is a NEW whose level was set before the CLOSED was noticed,
+    # the EA had it in force all along, so that CLOSED is not an end.
+    order = pd.DataFrame({"area": df["ea_area_code"], "polled": polled}).sort_values(["area", "polled"], kind="mergesort").index
+    by_area = df.loc[order].groupby("ea_area_code", sort=False)
+    next_new = (by_area["change_type"].shift(-1) == "NEW").reindex(df.index)
+    next_on = (by_area["level"].shift(-1).isin(list(LEVEL_HEIGHT))).reindex(df.index)
+    next_set = sev_time.loc[order].groupby(df.loc[order, "ea_area_code"], sort=False).shift(-1).reindex(df.index)
+    rejoined = fallback & next_new & next_on & (next_set <= polled)
+    report["rejoined"] = int(rejoined.sum())
+    report["closed_fallback"] -= report["rejoined"]
+    skip = (is_closed & ~fallback) | rejoined
 
     no_code = df["ea_area_code"].isna() | (df["ea_area_code"] == "")
     no_time = df["time"].isna()

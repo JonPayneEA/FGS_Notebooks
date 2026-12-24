@@ -9,7 +9,7 @@ from shapely.geometry import box
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from utils.rfg import is_present, is_stored, merge_exposure, parse_update, polygon_key, rfg_exposure, update_key  # noqa: E402
+from utils.rfg import is_present, is_stored, merge_exposure, parse_update, polygon_key, rfg_exposure, update_key, updates_to_count  # noqa: E402
 
 UPDATE = {
     "id": 7, "issued_at": "2023-01-01T10:30:00.752Z", "last_updated": "2023-01-01T11:00:00.000Z", "pdf_url": "http://x/rfg.pdf",
@@ -47,6 +47,28 @@ def test_a_modified_update_is_stored_again_but_an_unchanged_one_is_not():
     assert is_stored(stored, UPDATE)
     assert not is_stored(stored, {**UPDATE, "last_updated": "2023-01-01T12:00:00Z"})
     assert not is_stored(None, UPDATE) and not is_stored(stored.iloc[0:0], UPDATE)
+
+
+def test_a_stored_update_is_recognised_when_spark_returns_times_without_a_zone():
+    stored = pd.DataFrame({"update_key": ["7"], "last_updated": [pd.Timestamp("2023-01-01T11:00:00")], "n_valid": [1]})
+    assert is_stored(stored, UPDATE)
+    assert not is_stored(stored, {**UPDATE, "last_updated": "2023-01-01T12:00:00Z"})
+
+
+def test_an_update_whose_polygons_expire_is_stored_again_even_with_the_same_time():
+    stored = pd.DataFrame({"update_key": ["7"], "last_updated": [pd.Timestamp("2023-01-01T11:00:00")], "n_valid": [1]})
+    expired = {**UPDATE, "polygons": [{**p, "is_valid": False} for p in UPDATE["polygons"]]}
+    assert not is_stored(stored, expired)
+
+
+def test_an_update_is_counted_again_only_when_it_was_stored_again():
+    t = pd.Timestamp
+    updates = pd.DataFrame({"update_key": ["7", "8", "9"], "ingested_at": [t("2023-01-01 11:05"), t("2023-01-01 12:30"), t("2023-01-01 13:00")]})
+    counted = pd.DataFrame({"update_key": ["7", "7", "8", "8"], "counted_at": [t("2023-01-01 11:06")] * 2 + [t("2023-01-01 12:06")] * 2})
+    assert updates_to_count(updates, counted) == ["8", "9"]          # 8 was revised after its count, 9 is new, 7 is up to date
+    assert updates_to_count(updates, None) == ["7", "8", "9"]
+    aware = counted.assign(counted_at=counted["counted_at"].dt.tz_localize("UTC"))
+    assert updates_to_count(updates, aware) == ["8", "9"]
 
 
 def make_points():
@@ -122,3 +144,15 @@ else:
 """
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
+
+
+def test_older_updates_still_marked_valid_are_looked_up_again():
+    from utils.rfg import older_still_valid
+    now = pd.Timestamp("2026-08-10 12:00", tz="UTC")
+    stored = pd.DataFrame({"update_key": ["5", "6", "7", "2", "none_x"], "n_valid": [2, 0, 1, 3, 0],
+                           "last_updated": pd.to_datetime(["2026-08-10 09:00", "2026-08-10 10:00", "2026-08-10 11:00", "2026-07-01 09:00", "2026-08-09 09:00"])})
+    assert older_still_valid(stored, {"id": 7, "last_updated": "2026-08-10T11:00:00Z"}, now) == ["5"]      # not 7, the latest; 6 has expired; 2 is over a week old
+    ended = {"id": None, "status": "No Rapid Flood Guidance at this time", "last_updated": "2026-08-10T11:30:00Z"}
+    assert older_still_valid(stored, ended, now) == ["5", "7"]                                              # guidance has ended: both are older now
+    assert older_still_valid(stored[stored["update_key"] == "7"], {"id": 7}, now) == []                     # only the latest is held: nothing to ask for
+    assert older_still_valid(None, ended, now) == [] and older_still_valid(stored.iloc[:0], ended, now) == []

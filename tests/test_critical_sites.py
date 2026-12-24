@@ -9,7 +9,8 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from utils.critical_sites import (  # noqa: E402
-    COLUMNS, classify_osm, dedupe_nearby, fetch_ods_role, gias_sites, keep_hospitals, merge_clusters, normalise_postcode, ods_sites, osm_sites, standardise,
+    COLUMNS, classify_osm, dedupe_nearby, fetch_ods_role, gias_sites, keep_hospitals, large_falls, merge_clusters, normalise_postcode, ods_sites, osm_sites,
+    standardise, usable,
 )
 
 
@@ -231,3 +232,24 @@ def test_a_wider_radius_applies_against_postcode_placed_nhs_sites_than_against_s
                          "easting": [1250.0, 9250.0, 1600.0], "northing": [0.0, 0.0, 0.0], "postcode": [""] * 3, "source": ["osm"] * 3, "source_id": ["a", "b", "c"]})
     out = dedupe_nearby(keep, cand, 150, radius_by_source={"nhs_ods": 300})
     assert sorted(out["name"]) == ["gp 600m", "near school 250m"]        # 250 m from an NHS site is the same place; 250 m from a school is not
+
+
+def test_an_empty_source_or_nhs_role_is_an_error_not_an_answer():
+    some = pd.DataFrame({"source_id": ["1"]})
+    assert usable("ods", some, {"NHS trust site": 5, "GP practice": 7}) is some
+    with pytest.raises(RuntimeError, match="GP practice"):
+        usable("ods", some, {"NHS trust site": 5, "GP practice": 0})
+    with pytest.raises(RuntimeError, match="gias"):
+        usable("gias", some.iloc[:0])
+
+
+def _sites(**n):
+    return pd.DataFrame([{"site_group": g, "source": s} for (g, s), k in n["n"].items() for _ in range(k)])
+
+
+def test_a_lost_source_is_caught_even_when_another_fills_its_group():
+    old = _sites(n={("health", "nhs_ods"): 80, ("health", "osm"): 20, ("education", "gias"): 50})
+    new = _sites(n={("health", "osm"): 95, ("education", "gias"): 46})
+    f = large_falls(new, old)
+    assert list(f["name"]) == ["nhs_ods"] and f.iloc[0]["before"] == 80 and f.iloc[0]["now"] == 0      # education fell by 8%, health by 5%
+    assert large_falls(old, old).empty and large_falls(new, None).empty

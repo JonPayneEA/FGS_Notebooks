@@ -156,10 +156,13 @@ TBL_EA_RT_ALL           = f"{CATALOG}.{SCHEMA}.ea_rt_readings_all"
 # Products built on the FGS and warning tables (jobs 18 to 22)
 TBL_FGS_CHANGES         = f"{CATALOG}.{SCHEMA}.fgs_constituency_changes"
 TBL_FGS_CHANGES_LOG     = f"{CATALOG}.{SCHEMA}.fgs_changes_log"
+TBL_FGS_VERSIONS          = f"{CATALOG}.{SCHEMA}.fgs_statement_versions"    # job 18: each version of a statement, worst risk per constituency, day and source
+TBL_FGS_AMENDMENT_CHANGES = f"{CATALOG}.{SCHEMA}.fgs_amendment_changes"     # job 18: what an amended statement changed from its own first version
 TBL_CONST_SITUATION     = f"{CATALOG}.{SCHEMA}.constituency_flood_situation"
 TBL_MP_BRIEFING_DRAFTS  = f"{CATALOG}.{SCHEMA}.mp_briefing_drafts"
 TBL_FGS_EXPOSURE        = f"{CATALOG}.{SCHEMA}.fgs_constituency_exposure"
 TBL_WARNING_FGS_COVERAGE = f"{CATALOG}.{SCHEMA}.ea_warning_fgs_coverage"   # job 26: each warning, and whether and when an FGS polygon covered it
+TBL_FGS_POLYGON_OUTCOMES = f"{CATALOG}.{SCHEMA}.fgs_polygon_outcomes"   # job 49: each FGS polygon and forecast day, and whether a warning followed under it
 TBL_PIPELINE_HEALTH     = f"{CATALOG}.{SCHEMA}.pipeline_health"
 TBL_EA_THRESHOLDS       = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_thresholds_all"
 TBL_FW_TIMING           = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_fw_timing_validation"   # job 27: each RES crossing against the warning in force
@@ -233,11 +236,12 @@ if FGS_GEOMETRY_SOURCE not in ("risk_areas", "aoc"):
 # A draft is written for an MP when the forecast for their constituency reaches
 # this risk rank on any of the five days: 1 Very Low, 2 Low, 3 Medium, 4 High.
 # 1 means any FGS polygon over the constituency, so a statement that is Very Low
-# everywhere still drafts for every constituency with a polygon over it. Raise it to
-# 3 to draft only for Medium and above.
+# everywhere still drafts for every constituency with a polygon over it. 2 leaves out
+# constituencies that reach only Very Low (the owner's choice, December 2026). Raise it
+# to 3 to draft only for Medium and above.
 # Drafts are never sent. They wait in mp_briefing_drafts for a person to review.
 # -----------------------------------------------------------------------------
-BRIEFING_MIN_RISK_RANK = 1
+BRIEFING_MIN_RISK_RANK = 2
 
 # A constituency with a flood warning or alert in force gets a draft even when the statement
 # flags no forecast risk for it: operational activity is going on whatever the forecast says.
@@ -398,7 +402,9 @@ TBL_HAZARD_CELLS = f"{CATALOG}.{SCHEMA}.hazard_cells_100m"  # job 30: per 100 m 
 HAZARD_RES_M = 10          # the raster resolution the flood polygons are painted at (point lookups are within 7 m of a polygon edge)
 HAZARD_RASTER_DIR = f"/Volumes/{CATALOG}/{SCHEMA}/{EXTERNAL_VOLUME}/hazard_rasters"   # job 30: one .npz per source and 50 km tile; job 33 samples them at address points
 TBL_ADDRESS_POINTS = f"{CATALOG}.{RESTRICTED_SCHEMA}.exposure_address_points"   # job 33: one row per England UPRN (restricted schema): Census shares, deprivation, flood band ranks
-TBL_CRITICAL_SITES = f"{CATALOG}.{RESTRICTED_SCHEMA}.critical_sites"                  # job 31 (not yet built): one row per site; job 34 counts it per cell if it exists
+TBL_CRITICAL_SITES = f"{CATALOG}.{RESTRICTED_SCHEMA}.critical_sites"                  # job 31: one row per site; job 34 counts it per cell if it exists
+# job 31: what each source last gave, kept so one source can be fetched again without the others. Not read by the app.
+TBL_CRITICAL_SITES_RAW = {name: f"{TBL_CRITICAL_SITES}_raw_{name}" for name in ("gias", "ods", "osm")}
 TBL_EXPOSURE_GRID  = f"{CATALOG}.{RESTRICTED_SCHEMA}.exposure_grid_100m"              # job 34: one row per 100 m cell with people, exposure, band shares, critical sites and the score
 TBL_AREA_EXPOSURE       = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_area_exposure"             # job 35: one row per flood warning or alert area: gross, unique and split people by band, deprivation, critical sites
 TBL_AREA_OVERLAPS       = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_area_overlaps"             # job 35: each pair of areas of one kind that share addresses, with what they share

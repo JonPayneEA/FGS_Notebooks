@@ -21,7 +21,7 @@ The four master notebooks in `master/` run the scheduled jobs. Schedule them wit
 |---|---|---|
 | `Master_polling` | Every 15 minutes | Live readings, rapid flood guidance (jobs 36 then 37, a failure there does not stop the rest), the Flood Guidance Statement, intersections, warnings, changes, constituency situation, MP drafts, pipeline health, warning history |
 | `Master_daily` | Daily | Real-time archive, constituency exposure, warning coverage by the forecast |
-| `Master_weekly` | Weekly | Flood areas, MP contacts, the area and constituency lookup |
+| `Master_weekly` | Weekly | Flood areas, MP contacts, the area and constituency lookup, named storms, local resilience forum and county boundaries, the flood bands clipped to each area (skipped when the areas are unchanged) |
 | `Master_quarterly` | Quarterly | Constituency boundaries, the lookup |
 
 `master/Master_exposure` runs the exposure chain (jobs 33, 34 and 35) by hand. It is not scheduled. Start it from job 35 after the flood areas change, from 34 after the grid inputs change, and from 33 for a full rebuild. It always runs job 33 with `resume = yes`, and if a step ends with failed tiles it stops, and you run it again with the same start.

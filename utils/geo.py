@@ -68,7 +68,8 @@ def link_warnings_to_alerts(rows, areas, type_codes):
     A coastal line, even widened, may not reach every flood warning area that sits inside a
     flagged flood alert area. Each warning area names its parent alert area (the `parent`
     field of the EA layer), so when an alert area is under a polygon its warning areas are
-    raised too. A warning area already present for the same polygon is not added again.
+    raised too, on every day the alert area is flagged. A warning area already present for the
+    same polygon and day is not added again.
 
     Args:
         rows:       EA intersection rows (dicts) found so far for ONE flood source.
@@ -90,15 +91,15 @@ def link_warnings_to_alerts(rows, areas, type_codes):
     children = {}
     for _, w in warn.iterrows():
         children.setdefault(str(w["parent"]).strip(), []).append((w["ea_area_code"], w["ea_area_name"]))
-    present = {(r["poly_id"], r["ea_area_code"]) for r in rows}
+    present = {(r["poly_id"], r["day_index"], r["ea_area_code"]) for r in rows}     # by day: a shape can be in force on several
     new_rows = []
     for r in rows:
         if r["ea_area_type"] != "flood_alert":
             continue
         for code, name in children.get(r["ea_area_code"], []):
-            if (r["poly_id"], code) in present:
+            if (r["poly_id"], r["day_index"], code) in present:
                 continue
-            present.add((r["poly_id"], code))
+            present.add((r["poly_id"], r["day_index"], code))
             new_rows.append(dict(r, ea_area_code=str(code or ""), ea_area_name=str(name or ""),
                                  ea_area_type="flood_warning", intersection_pct=None,
                                  link_type="parent_alert"))
@@ -179,3 +180,44 @@ def coverage(base_geom, other_geom, min_area_m2: float = 1.0):
         return True, float(area / base_geom.area)
 
     return inter.length > 0, None
+
+
+def shares_in_boundaries(ea_bng, boundary_bng, id_col: str, min_overlap_m2: float, name_col: str = "name", progress_every: int = 500):
+    """
+    The share of each flood area inside each boundary it overlaps. Jobs 06 (constituencies), 41 (resilience forums) and 42 (counties and unitary
+    authorities) all use this, so the three tables are worked out the same way.
+
+    Both GeoDataFrames must be in British National Grid (EPSG:27700) and cleaned. Pairs are found with a spatial join and measured one at a time:
+    gpd.overlay() on the full set runs out of memory. Pairs that only touch, or overlap by less than min_overlap_m2, are dropped. A pair whose
+    geometry fails is counted, never written as 0%.
+
+    Returns (rows, report). Each row has ea_area_code, ea_area_type, ea_area_name, type_code, type_text, boundary_id, boundary_name and
+    intersection_pct. The report has pairs, touching and errors.
+
+    Raises if more than 1% of the pairs fail, or if there are no rows.
+    """
+    import geopandas as gpd
+
+    joined = gpd.sjoin(ea_bng, boundary_bng[[id_col, name_col, "geometry"]], how="inner", predicate="intersects")
+    print(f"  {len(joined)} intersecting pairs.")
+    rows, touching, errors = [], 0, 0
+    for i, (_, row) in enumerate(joined.iterrows()):
+        if i % progress_every == 0:
+            print(f"  Pair {i + 1}/{len(joined)}...")
+        try:
+            overlaps, pct = coverage(row["geometry"], boundary_bng.geometry.loc[row["index_right"]], min_overlap_m2)
+        except Exception as e:
+            errors += 1
+            print(f"  WARNING: geometry error for {row.get('ea_area_code')} / {row.get(id_col)}: {e}")
+            continue
+        if not overlaps:
+            touching += 1
+            continue
+        rows.append({**{c: str(row.get(c) or "") for c in ("ea_area_code", "ea_area_type", "ea_area_name", "type_code", "type_text")},
+                     "boundary_id": str(row.get(id_col) or ""), "boundary_name": str(row.get(name_col) or ""), "intersection_pct": float(pct)})
+    print(f"  {len(rows)} lookup rows ({touching} touching or sliver pairs dropped, {errors} geometry errors).")
+    if errors > 0.01 * max(len(joined), 1):
+        raise Exception(f"{errors} geometry errors in {len(joined)} pairs: lookup not written.")
+    if not rows:
+        raise Exception("No lookup rows built: check the geometry output above.")
+    return rows, {"pairs": len(joined), "touching": touching, "errors": errors}

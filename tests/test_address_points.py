@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 pytest.importorskip("rasterio")
 
 from utils.address_points import (  # noqa: E402
-    HAZARD_SOURCES, build_points, centroid_points, clean_nsul, oa_point_counts, oa_shares, sample_hazard,
+    HAZARD_SOURCES, build_points, centroid_points, check_rasters, clean_nsul, oa_point_counts, oa_shares, raster_gaps, sample_hazard,
 )
 from utils.hazard_raster import RasterAccumulator, save_raster, tile_bounds, tile_code_at  # noqa: E402
 
@@ -85,6 +85,28 @@ def test_a_point_in_a_tile_with_no_raster_has_no_hazard(tmp_path):
     assert (out["rofrs_rank"] == 0).all()
 
 
+def _touch(folder, source, *tiles):
+    os.makedirs(os.path.join(folder, source), exist_ok=True)
+    for t in tiles:
+        open(os.path.join(folder, source, f"{t}.npz"), "w").close()
+
+
+def test_a_tile_job_30_left_half_done_stops_the_run_and_one_off_the_map_does_not(tmp_path):
+    d, src = str(tmp_path), ("rofrs", "rofsw")
+    _touch(d, "rofrs", "SE50", "TQ05")
+    _touch(d, "rofsw", "TQ05")
+    assert raster_gaps(["TQ05", "NT50", ""], d, src) == {}                    # NT50 has no rasters at all: outside the England data
+    assert raster_gaps(["SE50", "TQ05", "NT50"], d, src) == {"SE50": ["rofsw"]}
+    with pytest.raises(RuntimeError, match="rofsw: 1 tiles .SE50."):
+        check_rasters(["SE50", "TQ05"], d, sources=src)
+    assert check_rasters(["SE50", "TQ05"], d, allow=True, sources=src) == {"SE50": ["rofsw"]}
+
+
+def test_no_rasters_anywhere_stops_the_run(tmp_path):
+    with pytest.raises(RuntimeError, match="Run job 30"):
+        check_rasters(["SE50", "TQ05"], str(tmp_path))
+
+
 def test_output_areas_with_people_but_no_points_get_a_centre_point_and_nothing_is_lost(tmp_path):
     census = pd.DataFrame({"oa": ["E1", "E3", "E4"], "lsoa": ["L1", "L3", "L4"], "population": [10, 7, 5], "households": [4, 3, 2], "age65plus": [2, 1, 0]})
     counts = oa_point_counts(["E1", "E1"])
@@ -114,3 +136,13 @@ def test_vulnerability_counts_are_shared_among_the_points_of_an_output_area_and_
     assert s["no_car_hh"] == 1.0 and s["bad_health"] == 0.5 and s["limited_lot"] == 1.5 and s["people"] == 5.0
     old = oa_shares(census[["oa", "population", "households", "age65plus"]], counts).iloc[0]
     assert np.isnan(old["bad_health"]) and old["people"] == 5.0
+
+
+def test_a_tile_with_no_raster_from_any_source_is_named_but_does_not_stop_the_run(tmp_path, capsys):
+    d, src = str(tmp_path), ("rofrs", "rofsw")
+    _touch(d, "rofrs", "TQ05")
+    _touch(d, "rofsw", "TQ05")
+    assert check_rasters(["TQ05", "SV80"], d, sources=src) == {}
+    assert "SV80" in capsys.readouterr().out
+    check_rasters(["TQ05"], d, sources=src)
+    assert capsys.readouterr().out == ""
