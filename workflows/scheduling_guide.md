@@ -16,9 +16,9 @@
 # 5. Optionally add an email alert for failures (recommended)
 # 6. Click "Save"
 
-# You only schedule the four MASTER notebooks (polling, daily, weekly, quarterly).
-# The individual job notebooks (01_ through 12_) are called by the masters,
-# by relative path, so the repo can live in any workspace or Git folder.
+# You only schedule four MASTER notebooks (polling, daily, weekly, quarterly). The fifth,
+# Master_exposure, is run by hand. The job notebooks are called by the masters, or run by
+# hand (docs/SCHEDULING.md lists which). Masters call them by relative path, so the repo can live in any workspace or Git folder.
 #
 # If you DO have Workflows permissions you can deploy workflows/databricks_workflows.yml
 # instead (see databricks.yml). Use one approach or the other, never both.
