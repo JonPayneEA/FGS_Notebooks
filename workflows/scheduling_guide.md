@@ -114,7 +114,8 @@
 #
 # Lands yesterday's EA real-time archive file. The file for a day is generated
 # at 22:00 the following day, so do not schedule this earlier. If the file is
-# not there the run FAILS (exit "no_file"): re-run it later.
+# not there Master_daily FAILS (job 10 exits "no_file"). There is no need to re-run
+# it: each night job 10 also loads any day missing from the last 28.
 # =============================================================================
 
 

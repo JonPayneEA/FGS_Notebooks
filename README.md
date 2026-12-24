@@ -337,7 +337,7 @@ flowchart LR
 
     subgraph JOBS["Pipeline jobs"]
         J23["23_ea_rt_live_readings<br/>every 15 minutes<br/>1. fetch every measure<br/>2. insert new readings only<br/>3. trim older than 4 days"]
-        J10["10_ea_rt_daily_archive<br/>23:00 UTC daily<br/>1. land yesterday's file<br/>2. release that day from live<br/>3. register new measures"]
+        J10["10_ea_rt_daily_archive<br/>23:00 UTC daily<br/>1. land yesterday's file, and any day<br/>missing from the last 28<br/>2. release those days from live<br/>3. register new measures"]
     end
 
     J23 --> LIVE[("ea_rt_readings_live<br/>the last one to four days")]

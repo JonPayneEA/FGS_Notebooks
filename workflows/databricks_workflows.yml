@@ -278,8 +278,9 @@ resources:
     # WORKFLOW 4: EA REAL-TIME DAILY ARCHIVE
     # The archive file for a day is generated at 22:00 the following day, so
     # this runs at 23:00 UTC. 10_ea_rt_daily_archive registers any new measures
-    # itself (it calls 09_ea_rt_measure_register), and exits "no_file" -- which
-    # fails this run -- if the file is not yet available.
+    # itself (it calls 09_ea_rt_measure_register), and exits "no_file" if the
+    # file is not yet available. Run on its own like this, that still counts as a
+    # success in Databricks; only Master_daily turns it into a failure.
     # -------------------------------------------------------------------------
     ea_rt_daily_workflow:
       name: "EA Real-Time Daily Archive"
