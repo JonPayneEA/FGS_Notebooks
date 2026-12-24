@@ -63,7 +63,7 @@ The app shows an OGL notice, an Environment Agency real-time notice and a HadUK-
 - **Licence:** OGL. **Opened.** Attribution as S03.
 - **Arrives:** job 10 at 23:00 UTC for the day before. Job 08 for past days. Files reach back about 30 days, from the code.
 - **What we do:** store as given. A value that is not a single number becomes blank.
-- **If it stops or changes:** a late file is not asked for again (REVIEW W6).
+- **If it stops or changes:** a late file is asked for again each night for 28 days.
 
 ### S07 Stations and measures, EA real-time API
 
@@ -179,7 +179,7 @@ The app shows an OGL notice, an Environment Agency real-time notice and a HadUK-
 - **Licence:** OGL is likely. Unchecked.
 - **Arrives:** job 30, only when someone picks this source.
 - **What we do:** as S19.
-- **If it was never run:** surface water counts read zero, not blank (REVIEW W7).
+- **If it was never run:** jobs 31 and 33 stop and say so, unless told to carry on with zero.
 
 ### S21 Flood Zones 2 and 3
 
@@ -211,7 +211,7 @@ The app shows an OGL notice, an Environment Agency real-time notice and a HadUK-
 - **Licence:** OGL is expected. Unchecked.
 - **Arrives:** job 31, by hand.
 - **What we do:** keep open schools and place them.
-- **If the download fails:** the rebuilt table has no schools from this source and the job still says success (REVIEW W4).
+- **If the download fails:** the last good copy is used, and the job prints its date.
 
 ### S25 NHS Organisation Data Service
 

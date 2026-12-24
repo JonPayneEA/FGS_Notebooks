@@ -99,7 +99,7 @@ flowchart LR
 
 The API only shows what is in force now. `flood_warnings_log` is therefore the only record of when a warning started and stopped, and it cannot be rebuilt.
 
-Job 11 compares the live list with the last one it saw and writes a row to the log for each difference: new, changed level, changed message, or closed. Job 25 joins the log to the older message history and works out how long each warning was in force. The log misses a warning that drops out of the feed and comes back unchanged (REVIEW W5).
+Job 11 compares the live list with the last one it saw and writes a row to the log for each difference: new, changed level, changed message, or closed. Job 25 joins the log to the older message history and works out how long each warning was in force. A warning that drops out of the feed and comes back unchanged is logged again, and job 25 joins the two spells into one (REVIEW W5).
 
 | Job | Runs | What it does |
 |---|---|---|
@@ -142,7 +142,7 @@ flowchart LR
     classDef app fill:#ece3fa,stroke:#5b3a9b,color:#000
 ```
 
-Job 10 also deletes each day from the live table once the archive holds it. If one night's file is late, that day is lost from both (REVIEW W6).
+Job 10 also deletes each day from the live table once the archive holds it, and only then. If a night's file is late, a later run fetches it, for as long as the EA keeps it: about 28 days (REVIEW W6).
 
 A **measure** is one series at one gauge, such as river level every 15 minutes. The live table holds up to four days. The archive holds everything since the pipeline began. The view `ea_rt_readings_all` joins the two, and the archive wins for any day it holds.
 
@@ -353,9 +353,9 @@ flowchart LR
     classDef app fill:#ece3fa,stroke:#5b3a9b,color:#000
 ```
 
-Job 37 counts each update once. An update revised under the same number keeps the count from its first version (REVIEW W2).
+Job 37 counts an update again when job 36 has stored it again: because it was revised under the same number, or because its polygons have expired (REVIEW W2).
 
-Rapid Flood Guidance (RFG) is the short-notice guidance for surface water flooding. Job 36 runs on every poll and records that it looked, even when there is nothing. Job 37 runs only when 36 reports a change.
+Rapid Flood Guidance (RFG) is the short-notice guidance for surface water flooding. Job 36 runs on every poll and records that it looked, even when there is nothing. Job 37 is called on every poll too, and leaves at once when nothing is owed.
 
 | Job | Runs | What it does |
 |---|---|---|

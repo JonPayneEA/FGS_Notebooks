@@ -81,5 +81,5 @@ These are the times the notebooks and the scheduling guide give. The schedule it
 
 1. Open the Data health page in the app, or the `pipeline_health` table. It names the check that failed.
 2. If the health checks themselves are old, `Master_polling` has stopped. Open its last run in Databricks.
-3. Before you quote a people count for rapid flood guidance, read REVIEW finding W2. A revised polygon keeps its old count.
+3. Before you quote a people count for rapid flood guidance, check `counted_at` in `rfg_polygon_exposure`. It should be later than `ingested_at` for the same update in `rfg_updates`.
 4. Read [LIMITATIONS.md](LIMITATIONS.md) for the product you are quoting. It is ordered by how badly each limit could mislead you.

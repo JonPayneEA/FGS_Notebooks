@@ -328,7 +328,8 @@ at 23:00, so `ea_rt_readings_bronze` is one to two days behind. `23_ea_rt_live_r
 fills that gap: it fetches the latest reading of every measure (every site) from the EA
 API and keeps the last few days in `ea_rt_readings_live`. When a day's archive reaches
 bronze, `10_ea_rt_daily_archive` releases that day from the live table. The archive is
-the record and includes late telemetry; the live table is only the gap.
+the record and includes late telemetry; the live table is only the gap. If a day's file is
+late, that day's live readings stay until a later run has loaded it.
 
 ```mermaid
 flowchart LR

@@ -26,7 +26,7 @@ What was decided, why, and whether it still holds. The **source** column says wh
 | D13 | Use the risk area shapes, not the area of concern map | 14 Oct 2026 | The risk shapes carry their own day, source and level | Area of concern shapes, kept as a switch | 07, 14 | Yes | `config.py:224`; `README.md` |
 | D14 | A warning area counts at 25 per cent cover | Not recorded | Reason not recorded | | 07 | Not known | `config.py:285` |
 | D15 | Widen coastal lines by 1,000 m | 20 Oct 2026 | A line drawn offshore misses the land beside it | Exact line | 07 | Yes | PR 22; `config.py:296` |
-| D16 | A coastal alert area under the forecast brings in its warning areas | 20 Oct 2026 | Even a widened line may not reach them | | 07 | Yes, but fault W8 limits it to day one | `utils/geo.py:63`; PR 24 |
+| D16 | A coastal alert area under the forecast brings in its warning areas | 20 Oct 2026 | Even a widened line may not reach them | | 07 | Yes. Until fault W8 was fixed it worked on day one only | `utils/geo.py:63`; PR 24 |
 | D17 | Work out risk words from a table of our own | 14 Oct 2026 | The API gives positions, not words | | 01, 02 | In doubt since the 2026 change | `utils/helpers.py:33` |
 | D18 | Compare a statement with the one before it by number | 15 Oct 2026 | Reason not recorded | Comparing versions of one statement | 18 | Partly. An amendment is not compared with itself | PR 7; job 18 |
 | D19 | Store a comparison even when nothing changed | 16 Oct 2026 | "Nothing changed" and "not run" must look different | | 18 | Yes | PR 10 |
@@ -45,7 +45,7 @@ What was decided, why, and whether it still holds. The **source** column says wh
 
 | No. | Decision | Date | Why | Rejected | Affects | Holds? | Source |
 |---|---|---|---|---|---|---|---|
-| D25 | Hold a live table and an archive, joined by a view. The archive wins | 19 Oct 2026 | The archive is late but complete | Archive only | 10, 23 | Yes, but fault W6 | PR 13 |
+| D25 | Hold a live table and an archive, joined by a view. The archive wins | 19 Oct 2026 | The archive is late but complete | Archive only | 10, 23 | Yes | PR 13 |
 | D26 | A failure of live readings does not fail the run | 19 Oct 2026 | It must not raise the alarm meant for the forecast | | Master_polling, 22 | Yes | PR 16 |
 | D27 | Match the mapping file on station and parameter | 22 Oct 2026 | Station alone gave wrong gauges (inferred) | Station only | 16 | Yes | PR 30 |
 | D28 | Keep the matched rows of the import list, and drop a line only when it is marked FALSE | 23 Oct 2026 | The list says which series are wanted | | 16 | Yes | PR 40, PR 46 |
@@ -73,7 +73,7 @@ What was decided, why, and whether it still holds. The **source** column says wh
 
 | No. | Decision | Date | Why | Rejected | Affects | Holds? | Source |
 |---|---|---|---|---|---|---|---|
-| D43 | Count people under every polygon, valid or not | 29 Oct 2026 | The polygons of past updates had all expired, so nothing was counted | Valid ones only | 37 | Yes, but the valid mark goes stale. Fault W2 | PR 106 |
+| D43 | Count people under every polygon, valid or not | 29 Oct 2026 | The polygons of past updates had all expired, so nothing was counted | Valid ones only | 37 | Yes. The valid mark now follows the update | PR 106 |
 | D44 | Record a check on every run | 30 Oct 2026 | Silence and failure must look different | | 36 | Yes | PR 110 |
 | D45 | An uncounted update is information, not a warning | 30 Oct 2026 | A side feature must not raise the banner across the app | | 22 | Yes | PR 109 |
 

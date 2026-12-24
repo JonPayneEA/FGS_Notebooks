@@ -229,7 +229,7 @@ All change behaviour, so all wait for your word. Each has a finding in [REVIEW.m
 
 1. Move warnings (11, 13) to the front of `Master_polling`. F1.
 2. Stop job 04 and job 40 failures from ending the weekly run early. Mark the run failed at the end. F3, F4.
-3. Give job 10 every missing day, not just yesterday. W6.
+3. Done on this branch: job 10 loads every missing day, not just yesterday. W6.
 
 ## Questions only you can answer
 

@@ -8,7 +8,7 @@ Two kinds are mixed here on purpose, because they feel the same to the person re
 
 | What | Effect | How big | What would fix it |
 |---|---|---|---|
-| **A revised or expired polygon keeps its first count.** Fault W2 | The app can show people under guidance that has moved or ended, and count it as still valid | Every update revised or expired under the same number. How many: not known | Count again when the update changes |
+| **A count is made again only when the update changes.** Fault W2, fixed on this branch | Counts made before the fix can be out of date until job 37 next runs | Updates revised after they were counted | Nothing more, once it has run |
 | Census residents, not people present | A town centre at noon or a festival field shows too few. A business park shows none | Not known. Worst by day, in cities, and in holiday areas in summer | Workplace and daytime population data. None is imported |
 | No forecast depth or timing for a street | The polygon says where flooding is possible, not which homes will flood | Always | Nothing in this feed would |
 | "No guidance" and a dead feed look alike in `rfg_updates` | Quiet can be mistaken for safe | Only if nobody looks at the time of the last check | Read `rfg_checks`, which the page shows |
@@ -28,7 +28,7 @@ Use the Environment Agency's own service for any decision about a live warning. 
 
 | What | Effect | How big | What would fix it |
 |---|---|---|---|
-| **Coastal warning areas linked through their alert area appear on the first day only.** Fault W8 | A three-day coastal risk shows fewer areas on days two and three, in the app and in draft briefings | Every multi-day coastal shape. Number of areas: not known | Count the day as part of the match |
+| **Statements worked out before this fix show linked coastal warning areas on the first day only.** Fault W8, fixed for new statements | An old three-day coastal risk shows fewer areas on days two and three | Every multi-day coastal shape stored before the fix. Number not known | Run job 07 again for them, if you want history changed |
 | A re-issue between 23:00 and 09:00 UTC waits until 09:00 | An overnight upgrade is missed for up to ten hours | Rare, and at the worst time. Finding F15 | Ask through the night |
 | Early in the day, the latest statement is yesterday's | The "worst day" can already be past | Each morning until the new statement lands. Finding W9 | Leave out past days |
 | The forecast is broad | A constituency is flagged if a risk shape touches at least a tiny part of it. It does not mean flooding is expected there | By design | Nothing. Say so when quoting |
@@ -41,7 +41,7 @@ Use the Environment Agency's own service for any decision about a live warning. 
 | What | Effect | How big | What would fix it |
 |---|---|---|---|
 | **Some thresholds may be drawn at the wrong height.** Fault W3 | A river can look tens of metres below its warning level when it is not | Only links marked `alias` from a threshold in mAOD. A query in REVIEW counts them | Convert, or leave unlinked |
-| **A missing night in the archive leaves a hole.** Fault W6 | A 24-hour gap in a chart, with no message | One day for each late file. A query in REVIEW finds them | Load every missing day, not just yesterday |
+| **Days lost before this fix are still missing.** Fault W6, fixed for new nights | A 24-hour gap in a chart, with no message | One day for each late file. A query in REVIEW finds them. Job 10 now fetches any the EA still holds, about 28 days | Nothing recovers an older one |
 | Readings arrive late from some sites | A level can be hours old while the page looks live | Varies by gauge. Many send data once or twice a day outside floods | Show the time of each reading, which the app does |
 | No forecast | The page shows what has happened, not what is next | Always | River forecasts are not in this pipeline |
 | Thresholds are from February 2026 | A level changed since then is drawn in its old place | Not known | A new file, and a check on its age |
@@ -52,7 +52,7 @@ Use the Environment Agency's own service for any decision about a live warning. 
 | What | Effect | How big | What would fix it |
 |---|---|---|---|
 | **They do not refresh when you ask for a full rebuild.** Fault W1 | You think new data is in. It is not | Every rebuild since the first | Replace tiles, not skip them |
-| **Missing flood data reads as "no risk".** Fault W7 | A zero for surface water or rivers may mean nobody loaded the map | Any tile or source not loaded. A query in REVIEW checks | Store blank where there was no map |
+| **Counts made before this fix may read "no risk" where no map was loaded.** Fault W7: jobs 31 and 33 now stop instead | An old zero for surface water or rivers may mean nobody loaded the map | Any tile or source not loaded. A query in REVIEW checks | Run 30, then 33 to 35, if the query finds any |
 | Areas refresh weekly, people counts by hand | A new warning area has a shape and no people | Since the last run of `Master_exposure`. Finding F16 | Run job 35 when the areas change |
 | People are spread evenly over addresses | A block of flats and a warehouse each get a share. Shops and offices are counted as homes | Largest in town centres. Not measured | An address product that marks homes |
 | Census night, March 2021 | New estates have too few people or none. The Census was in lockdown, so students and second homes are odd | Five years of building | No quick fix. The population is due again in 2031 |
@@ -64,7 +64,7 @@ Use the Environment Agency's own service for any decision about a live warning. 
 
 | What | Effect | How big | What would fix it |
 |---|---|---|---|
-| **A failed source leaves a gap and still reports success.** Fault W4 | "No schools at risk" may mean the schools list did not download | All sites from that source | Fall back to the last good copy |
+| **A failed source is filled from its last good copy.** Fault W4, fixed on this branch | Sites from that source may be out of date. The job prints the date of the copy | All sites from that source | Run job 31 again when the source is back |
 | Care homes are badly under-counted | People least able to move are missing | 3,918 held, about 15,000 expected | The Care Quality Commission directory. See [DATA_IMPORTS.md](DATA_IMPORTS.md) |
 | Sites are one point at a postcode | A hospital campus half in a band shows as in or out | Hundreds of metres for large sites | Building outlines |
 | Interim sources, some volunteer-made | Closed sites remain, new ones are absent | Not known | One maintained national source |
@@ -91,7 +91,7 @@ Use the Environment Agency's own service for any decision about a live warning. 
 
 | What | Effect | How big | What would fix it |
 |---|---|---|---|
-| **A warning that drops out of the feed and returns unchanged is recorded as ended.** Fault W5 | Its length is cut short | Every flicker in the feed. Not known | Give the return its own record |
+| **Returns missed before this fix are still recorded as ended.** Fault W5, fixed for new polls | The length of those warnings is cut short | Every flicker in the feed before the fix. Not known | The message history file, for the dates it covers |
 | Two records are joined | The file and the live log were made in different ways | At the join in 2026 | Mark which side each row came from |
 | Lead times are compared with the first area only, where a gauge serves several | A warning in the second area is never judged. Finding W11 | Not known | Judge each pair |
 | "Under a forecast shape" is not "forecast correctly" | It says the area was covered, not that the forecast was right | By design | A real verification study |

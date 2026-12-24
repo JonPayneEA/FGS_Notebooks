@@ -43,7 +43,7 @@ Ranked by how much goes away for the effort and the risk. Rank 1 and the MP look
 | "Install if missing" and "reload config" blocks | 29 to 37, 39, and the pilot | One helper, or the environment set on the job |
 | `%pip install -q geopandas` with no version | 03, 05, 06, 07, 12, 41, 42 | One pinned `requirements.txt`, or the job's environment |
 | One MP per constituency, as SQL | 13, 14, 19 | Done: `mp_by_constituency_sql()` |
-| Download and parse of a readings file | 08, 10 | One function. Job 10 then loads any missing day, which also fixes W6 |
+| Download and parse of a readings file | 08, 10 | One function. Job 10 already loads any missing day on this branch, but still parses the file itself |
 | Replace rows for one key: delete, then append | `replace_statement_rows`, 36, 37 | One function that does it in a single step, which also fixes F7 |
 
 **Figures.** None should move. **Verdict.** Now, in small commits, each with the tests that pin today's behaviour first.
