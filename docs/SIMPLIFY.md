@@ -1,6 +1,6 @@
 # What could be simpler
 
-Ranked by how much goes away for the effort and the risk. Nothing here has been done.
+Ranked by how much goes away for the effort and the risk. Rank 1 and the MP lookup in rank 3 are done on `claude/notebooks-review`. The rest is a proposal.
 
 | Rank | Change | Goes away | Effort | Figures change | Verdict |
 |---|---|---|---|---|---|
@@ -21,9 +21,9 @@ Ranked by how much goes away for the effort and the risk. Nothing here has been 
 
 **Worse.** Nothing, once the tests pin today's results.
 
-**Figures.** None should move. Prove it by running both on the same input and comparing rows.
+**Figures.** None moved: the old and new code gave the same rows from the same made-up input.
 
-**Verdict.** Now.
+**Verdict.** Done for the calculation, in `shares_in_boundaries()`. `utils/lrf.py` and `utils/ctyua.py` are still two files.
 
 ## 2. One schedule definition
 
@@ -42,7 +42,7 @@ Ranked by how much goes away for the effort and the risk. Nothing here has been 
 | Finding the project folder and adding it to the path, about 8 lines | 49 of the 54 notebooks | Cannot go entirely, because a notebook must find the folder before it can import. It can shrink to 3 lines |
 | "Install if missing" and "reload config" blocks | 29 to 37, 39, and the pilot | One helper, or the environment set on the job |
 | `%pip install -q geopandas` with no version | 03, 05, 06, 07, 12, 41, 42 | One pinned `requirements.txt`, or the job's environment |
-| One MP per constituency, as SQL | 13, 14, 19 | One function in `utils/` |
+| One MP per constituency, as SQL | 13, 14, 19 | Done: `mp_by_constituency_sql()` |
 | Download and parse of a readings file | 08, 10 | One function. Job 10 then loads any missing day, which also fixes W6 |
 | Replace rows for one key: delete, then append | `replace_statement_rows`, 36, 37 | One function that does it in a single step, which also fixes F7 |
 
