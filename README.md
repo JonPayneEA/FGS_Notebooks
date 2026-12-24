@@ -630,7 +630,7 @@ ORDER BY fgs_worst_rank DESC, severe_warnings DESC, warnings DESC;
 ### MP briefing drafts: `mp_briefing_drafts` (20)
 
 A subject and plain-text body per MP whose constituency reaches
-`BRIEFING_MIN_RISK_RANK` (default 1, Very Low: any FGS polygon over the constituency)
+`BRIEFING_MIN_RISK_RANK` (default 2, Low: a constituency that reaches only Very Low gets no draft)
 on any of the five days. Set it to 3 to draft only for Medium and above. At 1 a single
 statement can draft for hundreds of constituencies, so a person reviewing them will want
 to sort by `worst_rank`.

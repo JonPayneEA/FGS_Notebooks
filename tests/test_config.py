@@ -120,3 +120,8 @@ def test_fgs_env_file_override_is_searched_first(monkeypatch, tmp_path):
     import importlib
     reloaded = importlib.reload(config)
     assert reloaded.ENV_FILES[0] == str(tmp_path / "custom.env") and len(reloaded.ENV_FILES) == 3
+
+
+def test_briefings_are_drafted_from_low_upwards():
+    import config
+    assert config.BRIEFING_MIN_RISK_RANK == 2   # 1 is Very Low, 2 is Low: the owner's choice, December 2026

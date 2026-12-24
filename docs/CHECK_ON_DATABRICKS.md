@@ -42,13 +42,15 @@ This branch contains Part 1. Do Part 1 first.
 | 5 | `25_warning_history_periods` | It prints how many warnings left the feed and came back. Zero is likely: old returns were never logged | `ea_warning_*` |
 | 6 | `31_build_critical_sites`, with `use_osm` = no | "success", with the same counts by group as before. If it stops, read the message: it names the group that fell, or the flood tiles that are missing | `critical_sites` |
 | 7 | `33_build_address_points`, with `tiles` set to one tile already in the table | It gets past the raster check. **It rewrites that tile**, with the same figures | `exposure_address_points` |
+| 8 | `20_mp_briefing_drafts` | Fewer drafts for the current statement. None whose worst risk is Very Low, unless a warning is in force there | `mp_briefing_drafts` |
 
 **Coastal areas (W8)** need no run. The next statement with a coastal risk lasting several days should show the linked warning areas on each day.
 
 ### What could surprise you
 
+- **Very Low drafts for the current statement disappear.** Job 20 replaces drafts nobody has reviewed. Reviewed ones and older statements stay.
 - **Steps 6 and 7 may stop where `main` carried on.** That is the point: a flood source was missing and would have been stored as zero. If a tile truly has no data for a source, set `allow_missing_rasters` to yes.
 - **`Master_exposure` does not pass the new setting to job 33.** If 33 stops there, run it by hand with the setting, then start the master again from step 34.
 - **Step 6 may also stop because the count of sites fell by more than a tenth.** If the fall is real, set `allow_fall` to yes.
 - **Master_daily can take longer** on a night with several days to catch up. Five days is the most it will load, inside a limit of two hours.
-- **Old mistakes stay.** Stored coastal statements and missed returns are as they were. Whether to correct history is your decision (question 8 in [REVIEW.md](REVIEW.md)).
+- **Old mistakes stay.** Stored coastal statements and missed returns are as they were. Your decision is to leave forecasts as issued and rebuild the tables worked out from them (D56 in [DECISIONS.md](DECISIONS.md)).

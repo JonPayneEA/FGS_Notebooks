@@ -234,11 +234,12 @@ if FGS_GEOMETRY_SOURCE not in ("risk_areas", "aoc"):
 # A draft is written for an MP when the forecast for their constituency reaches
 # this risk rank on any of the five days: 1 Very Low, 2 Low, 3 Medium, 4 High.
 # 1 means any FGS polygon over the constituency, so a statement that is Very Low
-# everywhere still drafts for every constituency with a polygon over it. Raise it to
-# 3 to draft only for Medium and above.
+# everywhere still drafts for every constituency with a polygon over it. 2 leaves out
+# constituencies that reach only Very Low (the owner's choice, December 2026). Raise it
+# to 3 to draft only for Medium and above.
 # Drafts are never sent. They wait in mp_briefing_drafts for a person to review.
 # -----------------------------------------------------------------------------
-BRIEFING_MIN_RISK_RANK = 1
+BRIEFING_MIN_RISK_RANK = 2
 
 # A constituency with a flood warning or alert in force gets a draft even when the statement
 # flags no forecast risk for it: operational activity is going on whatever the forecast says.
