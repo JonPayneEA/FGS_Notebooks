@@ -160,6 +160,7 @@ TBL_CONST_SITUATION     = f"{CATALOG}.{SCHEMA}.constituency_flood_situation"
 TBL_MP_BRIEFING_DRAFTS  = f"{CATALOG}.{SCHEMA}.mp_briefing_drafts"
 TBL_FGS_EXPOSURE        = f"{CATALOG}.{SCHEMA}.fgs_constituency_exposure"
 TBL_WARNING_FGS_COVERAGE = f"{CATALOG}.{SCHEMA}.ea_warning_fgs_coverage"   # job 26: each warning, and whether and when an FGS polygon covered it
+TBL_FGS_POLYGON_OUTCOMES = f"{CATALOG}.{SCHEMA}.fgs_polygon_outcomes"   # job 49: each FGS polygon and forecast day, and whether a warning followed under it
 TBL_PIPELINE_HEALTH     = f"{CATALOG}.{SCHEMA}.pipeline_health"
 TBL_EA_THRESHOLDS       = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_thresholds_all"
 TBL_FW_TIMING           = f"{CATALOG}.{RESTRICTED_SCHEMA}.ea_fw_timing_validation"   # job 27: each RES crossing against the warning in force

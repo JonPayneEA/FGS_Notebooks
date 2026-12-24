@@ -1,6 +1,6 @@
 # Scheduling
 
-**Recommendation in one line.** Fix the order in `Master_polling` now, then move the weekly run and after it the polling run to Databricks Jobs with one task per notebook. Leave the quarterly and exposure masters alone. The masters are not broken. They hide things.
+**Recommendation in one line.** Move the weekly run to a Databricks Job with one task per notebook. Keep polling as a master, because a normal run takes about a minute. Leave the quarterly and exposure masters alone. The masters are not broken. They hide things.
 
 This review could not open Databricks. What runs now is taken from the notebooks, the guide and the workflow file. Facts about Databricks come from its documentation as shown in search results on 24 December 2026. Its site was blocked from this session, so I did not open the pages. Links are given so you can.
 
@@ -86,7 +86,7 @@ The weekly run is a chain. Job 04 failing stops job 06, though 06 does not use M
 
 ### Jobs nobody schedules
 
-02, 08, 12, 15, 16, 17, 24, 27, 28, 29, 30, 31, 32, 38, 43 and 44 are run by hand. 09 runs when 10 calls it. 33, 34 and 35 run through `Master_exposure`, which is itself by hand. 45 to 48 are not on `main` and are unscheduled. That is right for most of them. The ones that hurt are 35, because areas change weekly, and 17 with 28, because nothing says how old the thresholds are.
+02, 08, 12, 15, 16, 17, 24, 27, 28, 29, 30, 31, 32, 38, 43, 44 and 49 are run by hand. 09 runs when 10 calls it. 33, 34 and 35 run through `Master_exposure`, which is itself by hand. 45 to 48 are not on `main` and are unscheduled. That is right for most of them. The ones that hurt are 35, because areas change weekly, and 17 with 28, because nothing says how old the thresholds are.
 
 ### One polling run
 
@@ -144,7 +144,9 @@ A failure in one feed does not stop the others. The app keeps showing the last g
 
 A bundle is a set of files that describes jobs, deployed with a command. Databricks now calls them Declarative Automation Bundles.
 
-## Recommendation: D, a mix
+## Recommendation: D, a mix, with polling left as it is
+
+**Changed on 24 December 2026.** This section first said to move polling too. The owner then reported that a normal polling run takes about a minute. Starting 13 separate tasks could take longer than that, so polling should stay a master unless runs grow long. The polling design and steps 5 to 7 below are kept for that case.
 
 **Why.** The two schedules with real trouble are weekly and polling. In both, the trouble is that steps wait for steps they do not need. One task per notebook removes that, and gives you a button that reruns only what failed. The quarterly run has two steps. The exposure run is started by a person who is watching. Neither gains.
 
@@ -227,14 +229,12 @@ Each step can be undone by pausing the new job and resuming the old schedule. At
 
 All change behaviour, so all wait for your word. Each has a finding in [REVIEW.md](REVIEW.md).
 
-1. Move warnings (11, 13) to the front of `Master_polling`. F1.
+1. Move warnings (11, 13) to the front of `Master_polling`. F1. Cheap, and less urgent now the run time is known.
 2. Stop job 04 and job 40 failures from ending the weekly run early. Mark the run failed at the end. F3, F4.
 3. Done on this branch: job 10 loads every missing day, not just yesterday. W6.
 
-## Questions only you can answer
+## Questions still open
 
 - Can you make a job with more than one task? Can you give a colleague rights to it?
 - Is there a service account the jobs could run as?
-- Which is really in use: the Schedule button, or the bundle? The handover note does not know.
 - Is each schedule limited to one run at a time? Where do failure emails go?
-- How long does a normal polling run take? The masters' limits are guesses, by their own account.

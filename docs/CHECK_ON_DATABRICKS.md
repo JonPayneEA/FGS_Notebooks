@@ -14,6 +14,10 @@ The tests pass, but nothing on these branches has run on Databricks. This is wha
 | 2 | `41_load_lrf_boundaries`, then `42_load_ctyua_boundaries` | "success", and the same check on `ea_area_lrf_lookup` and `ea_area_ctyua_lookup` |
 | 3 | `13`, `14`, then `19` | "success", and the same number of rows as before |
 | 4 | `39_clip_nafra_to_areas`, when the areas have not changed | It stops early, and its newest row in `job_runs` says succeeded, not running |
+| 5 | `49_fgs_polygon_outcomes` with `write_table` set to no | It prints its results and ends "trial" |
+| 6 | `49_fgs_polygon_outcomes` with `write_table` set to yes | "success", and a new table `fgs_polygon_outcomes`. No other table changes |
+
+For steps 5 and 6, run job 25 first. Read the river figures: the share with a warning should rise from Low to High. The first run may take some minutes, because it reads every stored statement.
 
 For step 1, put the version from before the run in place of `<n>`:
 

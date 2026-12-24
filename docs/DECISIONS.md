@@ -96,13 +96,23 @@ What was decided, why, and whether it still holds. The **source** column says wh
 | D53 | Gauges first, radar to fill gaps | 23 Dec 2026 | A test put the gauges ahead, by the job's note | Radar first | 48 | Not merged | Header of job 48, `claude/cumbria-pilot` |
 | D54 | Build Cumbria first | 23 Dec 2026 | Reason not recorded | All England | 46, 47, 48 | Not merged | `config.py` on `claude/cumbria-pilot` |
 
+## Answers from the owner, 24 December 2026
+
+These settle questions the review raised. The source for each is the owner's reply during the review.
+
+| No. | Decision | Date | Why | Rejected | Affects | Holds? | Source |
+|---|---|---|---|---|---|---|---|
+| D55 | Leave the matching of a bare "m" as it is | 24 Dec 2026 | Practice differs between areas | Converting first | 28 | Yes. The risk in W3 stays | Owner |
+| D56 | When a fix changes past figures, leave forecasts as issued and rebuild tables worked out from them | 24 Dec 2026 | Keeps the record of what was advised | Rewriting forecasts | All | Yes | Owner |
+| D57 | Ask for the forecast from 09:00 to 23:00 UTC only | 24 Dec 2026 | The statement is not re-issued overnight | All night | 01 | Yes. Settles D06 and closes F15 | Owner |
+| D58 | Compare an amended statement with its own first version | 24 Dec 2026 | "What changed" should show a change within the day | Only the statement before | 18 | Agreed, not built. Replaces D18 | Owner |
+| D59 | Draft briefings from Low risk upwards | 24 Dec 2026 | Very Low is not worth a draft | Any risk | 20, 24 | Agreed, not built. Replaces D47 | Owner |
+| D60 | Test the forecast from both sides: warnings it missed, and polygons that came to nothing | 24 Dec 2026 | To see how effective the statement is as a forecast | Coverage alone | 26, 49 | Yes. Completes D24 | Owner |
+
+**Provisional numbers.** Two settings were never based on evidence. The 25 per cent cover rule (D14) was made up. The score weights (D40) were suggested by Claude and not checked by anyone with flood expertise. Cumbria (D54) was also Claude's suggestion, and the pilot has no agreed test of success. Treat all three as open.
+
 ## Questions this leaves
 
-1. D06: why 09:00 to 23:00 UTC? Does the forecasting centre ever re-issue overnight?
-2. D14: where does 25 per cent come from?
-3. D18: should an amended statement be compared with its own first version?
-4. D24: why was verification dropped for coverage?
-5. D30: did you mean a bare "m" to stand for mAOD?
-6. D40: who chose the score weights?
-7. D47: should Very Low produce a draft?
-8. D54: why Cumbria, and what would make the pilot a success?
+1. D14: does another cover rule give better answers? Job 49 prints two stricter ones.
+2. D40: who with flood expertise should set the score weights?
+3. D54: what would make the pilot a success? Suggested: a hydrologist accepts the outlines, the rain estimate is close to gauges left out of it, and a forecaster says it would have helped in a past flood.
