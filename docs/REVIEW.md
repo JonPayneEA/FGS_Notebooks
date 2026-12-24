@@ -1,6 +1,6 @@
 # Review
 
-What is wrong, how sure I am, and what to do. Read on 24 December 2026 from `main` at `c2c2fec`. Nothing has been changed.
+What is wrong, how sure I am, and what to do. Read on 24 December 2026 from `main` at `c2c2fec`. The findings describe `main` as it was then. Some have since been fixed on branches: [Proposed changes](#proposed-changes) says which.
 
 **What was done.** I read every notebook, helper, setting, master and existing document, the pull request history, and the app's data code. I ran the tests and small local proofs using the repository's own functions on made-up rows. **I did not run anything on Databricks and have seen none of your tables.** Where a finding needs your data to size it, there is a query. I ran each query on tiny made-up tables in local Spark, to check it parses and finds what it should.
 
@@ -286,46 +286,49 @@ Four changes make up nearly all of it.
 
 ## Proposed changes
 
-Nothing is done until you say so.
+`main` is untouched. **Done** means done on the branch named and not yet run on Databricks. [CHECK_ON_DATABRICKS.md](CHECK_ON_DATABRICKS.md) says what to run.
+
+- `claude/notebooks-review` holds the documents and the changes that move no figure.
+- `claude/notebooks-review-fixes` holds the same, and the fixes that do change behaviour.
 
 ### Safe, same behaviour
 
-| No. | Change | Finding | Size |
-|---|---|---|---|
-| 1 | Pin today's results in tests: 06, 41, 42, 13, 14, 19, 08, 10 | S1 to S4 | M |
-| 2 | One boundary share function | S2 | S |
-| 3 | One MP lookup | S3 | S |
-| 4 | One readings file parser | S4 | S |
-| 5 | Close the `job_runs` row when job 39 skips | F12 | S |
-| 6 | Recognise a stored rapid flood guidance update. Do this with or after 13, because today's rewrite hides part of W2 | F11 | S |
-| 7 | Name job 31's working tables in `config.py` | S7 | S |
-| 8 | Set package versions to those in use. I need the versions from you | F8 | S |
-| 9 | Correct the wrong comments and guide lines listed above | S5 | S |
-| 10 | Mark the workflow file as paused and out of date | F10 | S |
+| No. | Change | Finding | Size | Where it stands |
+|---|---|---|---|---|
+| 1 | Pin today's results in tests: 06, 41, 42, 13, 14, 19, 08, 10 | S1 to S4 | M | Part done: the code shared by 06, 41, 42, 13, 14 and 19 |
+| 2 | One boundary share function | S2 | S | Done, `claude/notebooks-review` |
+| 3 | One MP lookup | S3 | S | Done, `claude/notebooks-review` |
+| 4 | One readings file parser | S4 | S | Not done |
+| 5 | Close the `job_runs` row when job 39 skips | F12 | S | Done, `claude/notebooks-review` |
+| 6 | Recognise a stored rapid flood guidance update. Do this with or after 13, because today's rewrite hides part of W2 | F11 | S | Done with 13, `claude/notebooks-review-fixes` |
+| 7 | Name job 31's working tables in `config.py` | S7 | S | Done, `claude/notebooks-review` |
+| 8 | Set package versions to those in use. I need the versions from you | F8 | S | Waits for you |
+| 9 | Correct the wrong comments and guide lines listed above | S5 | S | Done, `claude/notebooks-review` |
+| 10 | Mark the workflow file as paused and out of date | F10 | S | Waits for you |
 
 ### Changes behaviour
 
-| No. | Change | Finding | Size |
-|---|---|---|---|
-| 11 | Warnings first in polling | F1 | S |
-| 12 | Load every missing archive day. Delete only what is held | W6 | S |
-| 13 | Count rapid flood guidance again when it changes | W2 | S |
-| 14 | Linked coastal areas on every day | W8 | S |
-| 15 | Convert mAOD thresholds before trusting a bare "m" | W3 | S |
-| 16 | Second try, and a check on sudden mass closure of warnings | F2 | S |
-| 17 | Log a warning that returns, and join its spells | W5 | M |
-| 18 | Fall back to the saved copy of a failed site source | W4 | S |
-| 19 | Weekly steps run alone and fail at the end | F3, F4 | S |
-| 20 | Rebuild exposure tiles when their inputs change | W1, F6, F14 | M |
-| 21 | Blank, not zero, where no flood map was loaded | W7 | S |
-| 22 | Leave out past days from the situation | W9 | S |
-| 23 | Replace rows in one step | F7 | M |
-| 24 | More health checks | F13 | S |
-| 25 | Ask for the forecast through the night | F15 | S |
-| 26 | Judge timing for each gauge and area | W11 | S |
-| 27 | Move weekly, then polling, to Jobs | F18 | M |
+| No. | Change | Finding | Size | Where it stands |
+|---|---|---|---|---|
+| 11 | Warnings first in polling | F1 | S | Waits for you |
+| 12 | Load every missing archive day. Delete only what is held | W6 | S | Done, `claude/notebooks-review-fixes` |
+| 13 | Count rapid flood guidance again when it changes | W2 | S | Done, `claude/notebooks-review-fixes` |
+| 14 | Linked coastal areas on every day | W8 | S | Done, `claude/notebooks-review-fixes` |
+| 15 | Convert mAOD thresholds before trusting a bare "m" | W3 | S | Waits for you |
+| 16 | Second try, and a check on sudden mass closure of warnings | F2 | S | Waits for you |
+| 17 | Log a warning that returns, and join its spells | W5 | M | Done, `claude/notebooks-review-fixes` |
+| 18 | Fall back to the saved copy of a failed site source | W4 | S | Done, `claude/notebooks-review-fixes` |
+| 19 | Weekly steps run alone and fail at the end | F3, F4 | S | Waits for you |
+| 20 | Rebuild exposure tiles when their inputs change | W1, F6, F14 | M | Waits for you |
+| 21 | Stop, rather than store zero, where a flood map was not loaded | W7 | S | Done, `claude/notebooks-review-fixes` |
+| 22 | Leave out past days from the situation | W9 | S | Waits for you |
+| 23 | Replace rows in one step | F7 | M | Waits for you |
+| 24 | More health checks | F13 | S | Waits for you |
+| 25 | Ask for the forecast through the night | F15 | S | Waits for you |
+| 26 | Judge timing for each gauge and area | W11 | S | Waits for you |
+| 27 | Move weekly, then polling, to Jobs | F18 | M | Waits for you |
 
-I would start with 11, 12, 13 and 14. Each is small, and each touches a live flood.
+Of the rest I would take 11 first. It is small, and it touches a live flood.
 
 ## Questions only you can answer
 
@@ -356,6 +359,6 @@ Three details were only in the old table list, so they are kept here. `fgs_risk_
 
 ## Where this stopped
 
-Phase 1, the documents, is complete. No notebook has been changed. Phase 2 waits for your reply. A new session can start from the list of proposed changes above.
+The documents are complete. The changes marked done above are on the two branches. Each was tested here, and none has run on Databricks. A new session can start from the rest of the list.
 
 **Not done.** Most publishers' pages could not be opened: [DATA_IMPORTS.md](DATA_IMPORTS.md) lists the sites. I read the test files for what they cover and ran them all, but did not check each assertion by eye. The pilot's helpers were read for what they do, and not reviewed line by line.

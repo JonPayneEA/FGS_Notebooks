@@ -73,6 +73,7 @@ These are the times the notebooks and the scheduling guide give. The schedule it
 | What could we remove? | [SIMPLIFY.md](SIMPLIFY.md) |
 | What data should we add? | [DATA_IMPORTS.md](DATA_IMPORTS.md) |
 | What is wrong with it today? | [REVIEW.md](REVIEW.md) |
+| How do I check the changes on the review branches? | [CHECK_ON_DATABRICKS.md](CHECK_ON_DATABRICKS.md) |
 | Passwords, running the app, what is open | [HANDOVER.md](HANDOVER.md) |
 | First set up, and useful queries | [README.md](../README.md) |
 
