@@ -30,6 +30,7 @@ Use the Environment Agency's own service for any decision about a live warning. 
 |---|---|---|---|
 | **Statements worked out before this fix show linked coastal warning areas on the first day only.** Fault W8, fixed for new statements | An old three-day coastal risk shows fewer areas on days two and three | Every multi-day coastal shape stored before the fix. Number not known | Run job 07 again for them, if you want history changed |
 | A re-issue between 23:00 and 09:00 UTC would wait until 09:00 | An overnight upgrade would be missed for up to ten hours | Not expected: the statement is not re-issued overnight. Finding F15 | Nothing needed |
+| An amendment is compared with the first version this pipeline saw | A statement amended before the first poll read it has no earlier version here. The app does not show the comparison yet | Rare | Nothing for the first. A change to the app for the second |
 | Early in the day, the latest statement is yesterday's | The "worst day" can already be past | Each morning until the new statement lands. Finding W9 | Leave out past days |
 | The forecast is broad | A constituency is flagged if a risk shape touches at least a tiny part of it. It does not mean flooding is expected there | By design | Nothing. Say so when quoting |
 | A warning area needs 25 per cent cover to count | An area the shape clips by a fifth is left out | By design. `config.py:285` | A lower setting would flag more areas |

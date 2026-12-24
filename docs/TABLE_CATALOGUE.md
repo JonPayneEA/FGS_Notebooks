@@ -24,6 +24,8 @@ Nobody should write to these tables by hand, except `economics_assumptions` and 
 | `fgs_intersections_log` | One statement whose overlaps are complete | 07 | 14, 18, 19, 20, 21, 22, 24, 26 | none | As above | Open, live |
 | `fgs_constituency_changes` | One difference from the statement before, by constituency, day and source | 18 | 19, 24 | Overview, Constituency situation | Per statement, kept | Open, live |
 | `fgs_changes_log` | One comparison between two statements | 18 | 24 | Overview | Per statement, kept | Open, live |
+| `fgs_statement_versions` | One constituency, day and source in one version of a statement, with its worst risk. Each version also has one row with no constituency, to say it was seen | 18 | 18 | none | Per version, kept | Open, live. Used only by 18 |
+| `fgs_amendment_changes` | One difference between an amended statement and its own first version | 18 | none | none | Per statement, kept. A later amendment replaces it | Open, live. No page reads it yet |
 | `fgs_constituency_exposure` | One constituency, calendar month and flood source, with days at each risk level | 21 | none | Exposure history | Nightly, replaced. Covers all stored statements | Open, live |
 | `ea_warning_fgs_coverage` | One alert or warning, with the forecast that covered it | 26 | none | Warnings vs FGS | Nightly, replaced | Open, live |
 | `fgs_polygon_outcomes` | One forecast shape, day and flood source, with the areas under it that had a warning | 49 | none | none | By hand, replaced. Covers all stored statements | Open, by hand |

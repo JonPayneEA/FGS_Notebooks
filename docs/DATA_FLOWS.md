@@ -33,7 +33,7 @@ flowchart LR
     INT[("fgs_ea_area_intersections<br/>fgs_constituency_intersections")]:::open
     LOG[("fgs_intersections_log")]:::open
     J18["18 FGS changes"]:::job
-    CHG[("fgs_constituency_changes<br/>fgs_changes_log")]:::open
+    CHG[("fgs_constituency_changes<br/>fgs_changes_log<br/>fgs_statement_versions<br/>fgs_amendment_changes")]:::open
     J21["21 constituency exposure"]:::job
     EXP[("fgs_constituency_exposure")]:::open
     J26["26 warning coverage"]:::job
@@ -67,7 +67,7 @@ The Flood Guidance Statement (FGS) is the national five-day flood forecast. Job 
 | **01** `01_ingest_fgs` | Polling | Stores the latest statement if it is new or amended |
 | **02** `02_backfill_fgs` | By hand | Loads past statements from the same API |
 | **07** `07_compute_intersections` | Polling | Overlays each statement on warning areas and constituencies |
-| **18** `18_fgs_changes` | Polling | Compares the latest statement with the one before |
+| **18** `18_fgs_changes` | Polling | Compares the latest statement with the one before, and an amended one with its own first version |
 | **21** `21_fgs_constituency_exposure` | Daily | Counts days at each risk level, by constituency and month |
 | **26** `26_warning_fgs_coverage` | Daily | Says whether each warning had a forecast polygon over it, and when |
 | **49** `49_fgs_polygon_outcomes` | By hand | Says whether a warning followed under each forecast polygon |

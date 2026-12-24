@@ -43,6 +43,7 @@ This branch contains Part 1. Do Part 1 first.
 | 6 | `31_build_critical_sites`, with `use_osm` = no | "success", with the same counts by group as before. If it stops, read the message: it names the group that fell, or the flood tiles that are missing | `critical_sites` |
 | 7 | `33_build_address_points`, with `tiles` set to one tile already in the table | It gets past the raster check. **It rewrites that tile**, with the same figures | `exposure_address_points` |
 | 8 | `20_mp_briefing_drafts` | Fewer drafts for the current statement. None whose worst risk is Very Low, unless a warning is in force there | `mp_briefing_drafts` |
+| 9 | `18_fgs_changes`, twice | The first says it kept this version of the statement. The second does not. Differences appear in `fgs_amendment_changes` only after the next real amendment | Two new tables. `fgs_constituency_changes` is unaffected |
 
 **Coastal areas (W8)** need no run. The next statement with a coastal risk lasting several days should show the linked warning areas on each day.
 

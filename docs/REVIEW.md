@@ -328,7 +328,7 @@ Four changes make up nearly all of it.
 | 26 | Judge timing for each gauge and area | W11 | S | Waits for you |
 | 27 | Move weekly, then polling, to Jobs | F18 | M | Waits for you |
 | 28 | Test each forecast polygon against the warnings that followed. New job 49, new table | D60 | M | Done, `claude/notebooks-review`. Changes no existing figure |
-| 29 | Compare an amended statement with its own first version | W13 | S | Agreed, not built |
+| 29 | Compare an amended statement with its own first version | W13 | S | Done, `claude/notebooks-review-fixes` |
 | 30 | Draft briefings from Low risk upwards: `BRIEFING_MIN_RISK_RANK` from 1 to 2 | D59 | S | Done, `claude/notebooks-review-fixes` |
 
 Of the rest I would take 24 first: a health check on the age of the thresholds file and on missing days in the archive.

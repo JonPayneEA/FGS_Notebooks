@@ -105,7 +105,7 @@ These settle questions the review raised. The source for each is the owner's rep
 | D55 | Leave the matching of a bare "m" as it is | 24 Dec 2026 | Practice differs between areas | Converting first | 28 | Yes. The risk in W3 stays | Owner |
 | D56 | When a fix changes past figures, leave forecasts as issued and rebuild tables worked out from them | 24 Dec 2026 | Keeps the record of what was advised | Rewriting forecasts | All | Yes | Owner |
 | D57 | Ask for the forecast from 09:00 to 23:00 UTC only | 24 Dec 2026 | The statement is not re-issued overnight | All night | 01 | Yes. Settles D06 and closes F15 | Owner |
-| D58 | Compare an amended statement with its own first version | 24 Dec 2026 | "What changed" should show a change within the day | Only the statement before | 18 | Agreed, not built. Replaces D18 | Owner |
+| D58 | Compare an amended statement with its own first version | 24 Dec 2026 | "What changed" should show a change within the day | Only the statement before | 18 | Yes, beside the comparison with the statement before (D18) | Owner |
 | D59 | Draft briefings from Low risk upwards | 24 Dec 2026 | Very Low is not worth a draft | Any risk | 20, 24 | Yes. Replaces D47 | Owner |
 | D60 | Test the forecast from both sides: warnings it missed, and polygons that came to nothing | 24 Dec 2026 | To see how effective the statement is as a forecast | Coverage alone | 26, 49 | Yes. Completes D24 | Owner |
 
