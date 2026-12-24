@@ -129,7 +129,7 @@ SELECT source, COUNT(*) AS cells FROM prd_dash_lab.flood_forecasting_unrestricte
 - **What happens.** When a coastal shape covers an alert area, its warning areas are added too. The check for "already added" looks at the shape and the area, not the day. A shape in force for three days gets its linked warning areas on the first only.
 - **To whom.** Overview for days two onward, the briefing drafts, and Warnings vs FGS.
 - **Trigger.** Any coastal shape lasting more than one day.
-- **Tried to disprove.** Areas the shape touches directly are right on every day. Only linked ones are lost. The test in `tests/test_geo.py` uses a single day.
+- **Tried to disprove.** Areas the shape touches directly are right on every day. Only linked ones are lost. The tests in `tests/test_geo.py` do not set a day, so they cannot catch it.
 - **Fix.** Add the day to the check.
 - **Size** S. **Behaviour changes:** yes, for new statements. Old ones need a decision, because history is kept as issued (decision D02).
 
