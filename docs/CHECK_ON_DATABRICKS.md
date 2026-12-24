@@ -13,7 +13,7 @@ The tests pass, but nothing on these branches has run on Databricks. This is wha
 | 1 | `06_compute_lookup` | "success", and no row from the query below |
 | 2 | `41_load_lrf_boundaries`, then `42_load_ctyua_boundaries` | "success", and the same check on `ea_area_lrf_lookup` and `ea_area_ctyua_lookup` |
 | 3 | `13`, `14`, then `19` | "success", and the same number of rows as before |
-| 4 | `39_clip_nafra_to_areas`, when the areas have not changed | It stops early, and its newest row in `job_runs` says succeeded, not running |
+| 4 | `39_clip_nafra_to_areas`, with **`skip_if_unchanged` set to yes** first. Left at "no" it rebuilds everything, which once took nearly 8 hours | It stops early, and its newest row in `job_runs` says succeeded, not running |
 | 5 | `49_fgs_polygon_outcomes` with `write_table` set to no | It prints its results and ends "trial" |
 | 6 | `49_fgs_polygon_outcomes` with `write_table` set to yes | "success", and a new table `fgs_polygon_outcomes`. No other table changes |
 
