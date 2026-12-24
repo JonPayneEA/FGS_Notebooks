@@ -672,6 +672,29 @@ def constituency_name_key(column: str) -> str:
     return f"regexp_replace(regexp_replace({folded}, '&', 'and'), '[^a-z0-9]', '')"
 
 
+def mp_by_constituency_sql(tbl_mp_contacts: str) -> str:
+    """
+    A common table expression called `mp`, for use after WITH: the MP table with a
+    `name_key` to join a constituency name on (constituency_name_key of it), and one
+    MP for each key. Jobs 13, 14 and 19 all look up MPs with it.
+    """
+    key = constituency_name_key("m.constituency_name")
+    return f"""mp AS (
+    -- One MP per constituency key, so a duplicate name cannot fan rows out.
+    SELECT * FROM (
+        SELECT
+            m.*,
+            {key} AS name_key,
+            ROW_NUMBER() OVER (
+                PARTITION BY {key}
+                ORDER BY m.member_id
+            ) AS rn
+        FROM {tbl_mp_contacts} m
+    ) ranked
+    WHERE rn = 1
+)"""
+
+
 # =============================================================================
 # IDEMPOTENT WRITES KEYED BY STATEMENT
 # =============================================================================
