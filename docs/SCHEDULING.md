@@ -86,7 +86,11 @@ The weekly run is a chain. Job 04 failing stops job 06, though 06 does not use M
 
 ### Jobs nobody schedules
 
-02, 08, 12, 15, 16, 17, 24, 27, 28, 29, 30, 31, 32, 38, 43, 44 and 49 are run by hand. 09 runs when 10 calls it. 33, 34 and 35 run through `Master_exposure`, which is itself by hand. 45 to 48 are a proof of concept, also run by hand. That is right for most of them. The ones that hurt are 35, because areas change weekly, and 17 with 28, because nothing says how old the thresholds are.
+02, 08, 12, 15, 16, 17, 24, 27, 28, 29, 30, 31, 32, 38, 43, 44 and 49 are run by hand. 09 runs when 10 calls it. 33, 34 and 35 run through `Master_exposure`, which is itself by hand. 45, 47 and 48 are a proof of concept with a schedule of their own, below, and 46 is run by hand. That is right for most of them. The ones that hurt are 35, because areas change weekly, and 17 with 28, because nothing says how old the thresholds are.
+
+### The rain trial, on its own
+
+A separate Databricks Job, `Rain_pilot_hourly`, runs jobs 45, 47 and 48 at 47 minutes past each hour UTC, between the polling runs. It was made by hand on 24 December 2026, outside this repository. Its three tasks should not depend on each other, so that one failure does not stop the rest. On its first run they took 12, 29 and 43 seconds. Pausing it affects nothing else.
 
 ### One polling run
 
@@ -233,8 +237,12 @@ All change behaviour, so all wait for your word. Each has a finding in [REVIEW.m
 2. Stop job 04 and job 40 failures from ending the weekly run early. Mark the run failed at the end. F3, F4.
 3. Done on this branch: job 10 loads every missing day, not just yesterday. W6.
 
+## What Databricks showed on 24 December 2026
+
+- The polling job is called `Master_Sub_Hourly`. It runs `Master_polling` from the workspace folder `FGS_Notebooks`, on serverless compute, at 09, 24, 39 and 54 minutes past the hour.
+- A job can have several tasks. `Rain_pilot_hourly` has three. So the weekly run can be moved as described above.
+
 ## Questions still open
 
-- Can you make a job with more than one task? Can you give a colleague rights to it?
-- Is there a service account the jobs could run as?
+- Can you give a colleague rights to the jobs? Is there a service account they could run as?
 - Is each schedule limited to one run at a time? Where do failure emails go?

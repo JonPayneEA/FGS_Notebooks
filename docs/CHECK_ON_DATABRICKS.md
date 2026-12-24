@@ -1,12 +1,12 @@
-# Checking the review branches on Databricks
+# Checking the changes on Databricks
 
-The tests pass, but nothing on these branches has run on Databricks. This is what to run, in what order, and what you should see.
+**Parts 1 and 2 were done on 24 December 2026, before the merge, except jobs 31 and 33.** Do those before you next need them. This is what to run, in what order, and what you should see.
 
 **Before you start.** The schedules run the working copy in the workspace folder. If you switch that folder to a branch, the next poll runs the branch. So use a **second Git folder** for these checks and leave the scheduled one on `main`. The tables are shared: a job run from the second folder writes to the live tables, as it would on `main`.
 
 **To undo.** Go back to `main`. To put a table back as it was, use `RESTORE TABLE <name> TO VERSION AS OF <n>`, with the number from `DESCRIBE HISTORY <name>`. Note the number before you run.
 
-## Part 1. `claude/notebooks-review`: no figure should move
+## Part 1. Shared code: no figure should move
 
 | Step | Run | Expect |
 |---|---|---|
@@ -27,7 +27,7 @@ EXCEPT
 SELECT ea_area_code, constituency_id, round(intersection_pct, 9) FROM prd_dash_lab.flood_forecasting_unrestricted.ea_area_constituency_lookup VERSION AS OF <n>;
 ```
 
-## Part 2. `claude/notebooks-review-fixes`: figures move only where they were wrong
+## Part 2. The fixes: figures move only where they were wrong
 
 This branch contains Part 1. Do Part 1 first.
 
@@ -60,7 +60,7 @@ This branch contains Part 1. Do Part 1 first.
 
 ## Part 3. Jobs 45 to 48, the proof of concept
 
-They write only their own tables, and one row in `data_sources`. No schedule runs them. Run them in this order.
+They write only their own tables, and one row in `data_sources`. They ran as expected on 24 December 2026. This is the order if you need to start again.
 
 | Step | Run | Expect |
 |---|---|---|

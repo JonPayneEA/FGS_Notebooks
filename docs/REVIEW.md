@@ -286,24 +286,22 @@ Four changes make up nearly all of it.
 
 ## Proposed changes
 
-`main` is untouched. **Done** means done on the branch named and not yet run on Databricks. [CHECK_ON_DATABRICKS.md](CHECK_ON_DATABRICKS.md) says what to run.
+**Done** means merged to `main` on 24 December 2026 (pull request 147). [CHECK_ON_DATABRICKS.md](CHECK_ON_DATABRICKS.md) says what to run.
 
-- `claude/notebooks-review` holds the documents and the changes that move no figure.
-- `claude/notebooks-review-fixes` holds the same, and the fixes that do change behaviour.
 
 ### Safe, same behaviour
 
 | No. | Change | Finding | Size | Where it stands |
 |---|---|---|---|---|
 | 1 | Pin today's results in tests: 06, 41, 42, 13, 14, 19, 08, 10 | S1 to S4 | M | Part done: the code shared by 06, 41, 42, 13, 14 and 19 |
-| 2 | One boundary share function | S2 | S | Done, `claude/notebooks-review` |
-| 3 | One MP lookup | S3 | S | Done, `claude/notebooks-review` |
+| 2 | One boundary share function | S2 | S | Done, on `main` |
+| 3 | One MP lookup | S3 | S | Done, on `main` |
 | 4 | One readings file parser | S4 | S | Not done |
-| 5 | Close the `job_runs` row when job 39 skips | F12 | S | Done, `claude/notebooks-review` |
-| 6 | Recognise a stored rapid flood guidance update. Do this with or after 13, because today's rewrite hides part of W2 | F11 | S | Done with 13, `claude/notebooks-review-fixes` |
-| 7 | Name job 31's working tables in `config.py` | S7 | S | Done, `claude/notebooks-review` |
+| 5 | Close the `job_runs` row when job 39 skips | F12 | S | Done, on `main` |
+| 6 | Recognise a stored rapid flood guidance update. Do this with or after 13, because today's rewrite hides part of W2 | F11 | S | Done with 13, on `main` |
+| 7 | Name job 31's working tables in `config.py` | S7 | S | Done, on `main` |
 | 8 | Set package versions to those in use. I need the versions from you | F8 | S | Waits for you |
-| 9 | Correct the wrong comments and guide lines listed above | S5 | S | Done, `claude/notebooks-review` |
+| 9 | Correct the wrong comments and guide lines listed above | S5 | S | Done, on `main` |
 | 10 | Mark the workflow file as paused and out of date | F10 | S | Waits for you |
 
 ### Changes behaviour
@@ -311,25 +309,25 @@ Four changes make up nearly all of it.
 | No. | Change | Finding | Size | Where it stands |
 |---|---|---|---|---|
 | 11 | Warnings first in polling | F1 | S | Waits for you |
-| 12 | Load every missing archive day. Delete only what is held | W6 | S | Done, `claude/notebooks-review-fixes` |
-| 13 | Count rapid flood guidance again when it changes | W2 | S | Done, `claude/notebooks-review-fixes` |
-| 14 | Linked coastal areas on every day | W8 | S | Done, `claude/notebooks-review-fixes` |
+| 12 | Load every missing archive day. Delete only what is held | W6 | S | Done, on `main` |
+| 13 | Count rapid flood guidance again when it changes | W2 | S | Done, on `main` |
+| 14 | Linked coastal areas on every day | W8 | S | Done, on `main` |
 | 15 | Convert mAOD thresholds before trusting a bare "m" | W3 | S | Not wanted. The owner leaves it as it is |
-| 16 | Second try, and a check on sudden mass closure of warnings | F2 | S | Second try done, `claude/notebooks-review-fixes`. The check on mass closure waits for you |
-| 17 | Log a warning that returns, and join its spells | W5 | M | Done, `claude/notebooks-review-fixes` |
-| 18 | Fall back to the saved copy of a failed site source | W4 | S | Done, `claude/notebooks-review-fixes` |
+| 16 | Second try, and a check on sudden mass closure of warnings | F2 | S | Second try done, on `main`. The check on mass closure waits for you |
+| 17 | Log a warning that returns, and join its spells | W5 | M | Done, on `main` |
+| 18 | Fall back to the saved copy of a failed site source | W4 | S | Done, on `main` |
 | 19 | Weekly steps run alone and fail at the end | F3, F4 | S | Waits for you |
 | 20 | Rebuild exposure tiles when their inputs change | W1, F6, F14 | M | Waits for you |
-| 21 | Stop, rather than store zero, where a flood map was not loaded | W7 | S | Done, `claude/notebooks-review-fixes` |
+| 21 | Stop, rather than store zero, where a flood map was not loaded | W7 | S | Done, on `main` |
 | 22 | Leave out past days from the situation | W9 | S | Waits for you |
 | 23 | Replace rows in one step | F7 | M | Waits for you |
 | 24 | More health checks | F13 | S | Waits for you |
 | 25 | Ask for the forecast through the night | F15 | S | Not needed. No overnight re-issue |
 | 26 | Judge timing for each gauge and area | W11 | S | Waits for you |
 | 27 | Move weekly, then polling, to Jobs | F18 | M | Waits for you |
-| 28 | Test each forecast polygon against the warnings that followed. New job 49, new table | D60 | M | Done, `claude/notebooks-review`. Changes no existing figure |
-| 29 | Compare an amended statement with its own first version | W13 | S | Done, `claude/notebooks-review-fixes` |
-| 30 | Draft briefings from Low risk upwards: `BRIEFING_MIN_RISK_RANK` from 1 to 2 | D59 | S | Done, `claude/notebooks-review-fixes` |
+| 28 | Test each forecast polygon against the warnings that followed. New job 49, new table | D60 | M | Done, on `main`. Changes no existing figure |
+| 29 | Compare an amended statement with its own first version | W13 | S | Done, on `main` |
+| 30 | Draft briefings from Low risk upwards: `BRIEFING_MIN_RISK_RANK` from 1 to 2 | D59 | S | Done, on `main` |
 
 Of the rest I would take 24 first: a health check on the age of the thresholds file and on missing days in the archive.
 
@@ -344,11 +342,10 @@ Of the rest I would take 24 first: a health check on the age of the thresholds f
 
 ## Questions still open
 
-1. What do the queries under W2, W3, W6 and W7 return?
+1. What do the queries under W2, W3 and W7 return? W6 is answered: no day is missing from the last 28.
 2. Is polling limited to one run at a time? It does run `Master_polling`, from the workspace folder.
-3. Can you make a job with several tasks?
-4. What are the paths of the HadUK-Grid data and the fire and combined authority files?
-5. The questions at the end of [DECISIONS.md](DECISIONS.md).
+3. What are the paths of the HadUK-Grid data and the fire and combined authority files?
+4. The questions at the end of [DECISIONS.md](DECISIONS.md).
 
 ## What left the README
 
@@ -367,7 +364,7 @@ Three details were only in the old table list, so they are kept here. `fgs_risk_
 
 ## Where this stopped
 
-The documents are complete. The changes marked done above are on the two branches. Each was tested here, and none has run on Databricks. A new session can start from the rest of the list.
+The documents are complete. The changes marked done above were merged on 24 December 2026. Jobs 06, 10, 11, 13, 14, 18, 19, 20, 25, 36, 37, 39, 41, 42 and 49 ran on Databricks that day as expected. Jobs 31 and 33 have not been run since they changed. A new session can start from the rest of the list.
 
 The fixes branch was then read line by line. Three gaps were closed: guidance that a newer update replaced kept its valid mark (W2), a tile with no flood map from any source was passed over in silence (W7), and job 10 compared the live readings with 28 days of archive where a few will do. Two rare cases in the warning log stay as they are on `main`: a warning whose level rises while it is out of the feed, and a poll that fails at the moment a warning drops out.
 

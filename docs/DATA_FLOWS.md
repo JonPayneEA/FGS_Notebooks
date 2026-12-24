@@ -393,12 +393,12 @@ flowchart LR
     APP{{"App: main reads the reference,<br/>the draft reads the rest"}}:::app
     HAD -.-> J44
     MAPD -.-> J44 -.-> REF --> APP
-    RAD -.-> J45 -.-> RC -.-> APP
+    RAD --> J45 --> RC -.-> APP
     LID -.-> J46 -.-> GC
-    GC -.-> J47 -.-> CF -.-> APP
-    UKV -.-> J47
-    GC -.-> J48 -.-> CO -.-> APP
-    RAD -.-> J48
+    GC --> J47 --> CF -.-> APP
+    UKV --> J47
+    GC --> J48 --> CO -.-> APP
+    RAD --> J48
     classDef src fill:#fff3d6,stroke:#8a5a00,color:#000
     classDef job fill:#dbe9ff,stroke:#1f4e9c,color:#000
     classDef open fill:#dff3e3,stroke:#1c6b34,color:#000
@@ -406,17 +406,17 @@ flowchart LR
     classDef app fill:#ece3fa,stroke:#5b3a9b,color:#000
 ```
 
-The top row is in use. The other four jobs are the proof of concept. They cover Cumbria, except the radar job, which covers England. None is scheduled.
+The top row is in use. The other four jobs are the proof of concept. They cover Cumbria, except the radar job, which covers England. Jobs 45, 47 and 48 run every hour on their own schedule, `Rain_pilot_hourly`. Job 46 is by hand. The dashed lines into the app are the draft version, which is not published.
 
 HadUK-Grid is the Met Office's 1 km gridded rainfall record. Job 44 uses it to say what is normal at each rain gauge. In the pilot, job 46 traces the land that drains to each gauge, job 47 gives the forecast rain on it, and job 48 gives the rain that fell.
 
 | Job | Runs | What it does |
 |---|---|---|
 | **44** `44_build_rain_reference` | By hand | Normal, dry and wet rainfall lines for each rain gauge |
-| **45** `45_radar_intense_rain` | By hand. Proof of concept | Finds and tracks clusters of intense rain |
+| **45** `45_radar_intense_rain` | Hourly, `Rain_pilot_hourly`. Proof of concept | Finds and tracks clusters of intense rain |
 | **46** `46_build_catchments` | By hand. Proof of concept | Traces the catchment of each river gauge in Cumbria |
-| **47** `47_catchment_rain_forecast` | By hand. Proof of concept | Forecast rain per catchment for every forecast run |
-| **48** `48_catchment_rain_observed` | By hand. Proof of concept | Rain that fell per catchment and hour |
+| **47** `47_catchment_rain_forecast` | Hourly, `Rain_pilot_hourly`. Proof of concept | Forecast rain per catchment for every forecast run |
+| **48** `48_catchment_rain_observed` | Hourly, `Rain_pilot_hourly`. Proof of concept | Rain that fell per catchment and hour |
 
 Users: Rain gauges on `main`. The draft app on `claude/new-look` reads the pilot tables. Jobs 45 to 48 also read `ea_rt_stations` (45, 46), the warning areas (45), and `ea_rt_readings_all` (48), left off the diagram.
 
