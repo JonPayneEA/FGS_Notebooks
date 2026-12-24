@@ -11,7 +11,7 @@ Where every figure starts. One entry per outside source, numbered S01 to S33.
 
 "Attribution" is the wording a publisher asks you to show. Where the wording is not known, the entry says so. OGL is the Open Government Licence version 3, which allows any use with attribution.
 
-The app shows an OGL notice, an Environment Agency real-time notice and a HadUK-Grid notice (`design.R:700`, `guide.R:636`, `guide.R:709`). It does not appear to carry an OpenStreetMap notice for the critical sites taken from there. See REVIEW P2.
+The app shows an OGL notice, an Environment Agency real-time notice and a HadUK-Grid notice (`design.R:700`, `guide.R:636`, `guide.R:709`). It does not appear to carry an OpenStreetMap notice for the critical sites taken from there.
 
 ## Forecast and warnings
 

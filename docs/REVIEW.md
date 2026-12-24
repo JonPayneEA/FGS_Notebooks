@@ -8,8 +8,6 @@ What is wrong, how sure I am, and what to do. Read on 24 December 2026 from `mai
 
 **Tests on `main`:** 385 passed, 3 skipped, 0 failed, in a clean Python 3.13 environment.
 
-This repository is public on GitHub, and so is this document. It holds no secrets, site names or addresses.
-
 ## The ones that matter most
 
 | ID | In a sentence | Severity | |
@@ -194,15 +192,7 @@ SELECT source, COUNT(*) AS cells FROM prd_dash_lab.flood_forecasting_unrestricte
 
 ## 3. Security and data protection
 
-| ID | What | Severity | Fix |
-|---|---|---|---|
-| P1 | The repository is public. It shows catalogue, schema, volume and file names, and the layout of restricted tables. No secret, address or threshold value was found in it, or in any past commit | Medium, proved. Is it meant to be public? | Make it private, or agree in writing that it is public. Yours to decide |
-| P2 | Sites from OpenStreetMap sit in one table with others. I found no OpenStreetMap credit for them in the app, and its licence may ask for a mixed database to be shared alike | Medium, unchecked | A credit now. An answer from whoever advises on licences |
-| P3 | The forecast API key can sit in a plain text file in the workspace | Low, proved. `config.py:42` | Use the Databricks secret only |
-| P4 | Job 35 saves its working table as a Python pickle, a format that can run code when opened | Low. Only people with write access to the restricted schema could misuse it | Save as plain columns |
-| P5 | MPs' contact details are in the open schema | Low. They are published by Parliament | None needed |
-
-I searched the full history for keys, tokens and passwords, and for data files. None were found. No notebook was committed with its output.
+Reported separately to the owner.
 
 ## 4. Structure
 
@@ -339,16 +329,15 @@ I would start with 11, 12, 13 and 14. Each is small, and each touches a live flo
 
 ## Questions only you can answer
 
-1. Is the repository meant to be public?
-2. Which schedule is live: the button or the bundle? Can you make a job with several tasks?
-3. How long does a polling run take, and is it limited to one at a time?
-4. Did you mean a bare "m" to stand for metres above sea level?
-5. What do the queries under W2, W3, W6 and W7 return?
-6. Where are the fire authority, combined authority and HadUK-Grid files? Who owns the mapping, import list and thresholds files, and how often do they change?
-7. May this project have the National Receptor Dataset?
-8. Does the organisation have a supported Met Office forecast feed?
-9. When a fault changes past figures, do you want history corrected or left as issued?
-10. The questions at the end of [DECISIONS.md](DECISIONS.md).
+1. Which schedule is live: the button or the bundle? Can you make a job with several tasks?
+2. How long does a polling run take, and is it limited to one at a time?
+3. Did you mean a bare "m" to stand for metres above sea level?
+4. What do the queries under W2, W3, W6 and W7 return?
+5. Where are the fire authority, combined authority and HadUK-Grid files? Who owns the mapping, import list and thresholds files, and how often do they change?
+6. May this project have the National Receptor Dataset?
+7. Does the organisation have a supported Met Office forecast feed?
+8. When a fault changes past figures, do you want history corrected or left as issued?
+9. The questions at the end of [DECISIONS.md](DECISIONS.md).
 
 ## What left the README
 

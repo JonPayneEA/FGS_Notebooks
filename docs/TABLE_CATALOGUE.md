@@ -92,7 +92,7 @@ WISKI is the Environment Agency's hydrometric archive system. Its number identif
 | `ea_area_geographies` | One area in one district, county, ward, police, fire or health area | 35 | 22 | Target Area, Target Area Summary | By hand, replaced | Restricted, by hand |
 | `ea_area_sites` | One critical site in one warning or alert area | 35 | 22 | Sites at risk, Target Area | By hand, replaced | Restricted, by hand |
 | `constituency_sites` | One critical site in one constituency | 35 | none | Constituency exposure | By hand, replaced | Restricted, by hand |
-| `ea_area_exposure_tile_checkpoint` | One finished tile of job 35, packed as bytes | 35 | none | none | Working table | Restricted, by hand. Used only by 35 |
+| `ea_area_exposure_tile_checkpoint` | One finished tile of job 35, packed | 35 | none | none | Working table | Restricted, by hand. Used only by 35 |
 | `geography_flood_exposure` | One responder area: people by flood band | 32 | none | none | By hand, replaced | Restricted. No reader found |
 | `ea_area_nafra_bands` | One area and flood band, with its shape | 39 | 43 | Target Area | Weekly, skipped if nothing changed | Open, live |
 | `ea_area_nafra_tile_pieces` | One finished tile of job 39 | 39 | none | none | Working table, dropped after a good run | Open. Used only by 39 |
