@@ -89,12 +89,12 @@ What was decided, why, and whether it still holds. The **source** column says wh
 | D51 | Rain normals from HadUK-Grid, 1991 to 2020 | 11 Dec 2026 | A long, even record. The gauges are too short (inferred) | Gauge records | 44 | Yes | PR 143 |
 | D52 | Weekly run keeps going if the forum or authority load fails | 9 Dec 2026 | The ONS names were not yet confirmed | Failing | Master_weekly | **Should end.** It was marked "for now" | `master/Master_weekly.ipynb:193`; PR 131 |
 
-## The pilot, not on main
+## The pilot, a proof of concept
 
 | No. | Decision | Date | Why | Rejected | Affects | Holds? | Source |
 |---|---|---|---|---|---|---|---|
-| D53 | Gauges first, radar to fill gaps | 23 Dec 2026 | A test put the gauges ahead, by the job's note | Radar first | 48 | Not merged | Header of job 48, `claude/cumbria-pilot` |
-| D54 | Build Cumbria first | 23 Dec 2026 | Reason not recorded | All England | 46, 47, 48 | Not merged | `config.py` on `claude/cumbria-pilot` |
+| D53 | Gauges first, radar to fill gaps | 23 Dec 2026 | A test put the gauges ahead, by the job's note | Radar first | 48 | Yes, as a trial | Header of job 48 |
+| D54 | Build Cumbria first | 23 Dec 2026 | Reason not recorded | All England | 46, 47, 48 | Yes, as a trial | `CATCHMENT_PILOT` in `config.py` |
 
 ## Answers from the owner, 24 December 2026
 
@@ -108,6 +108,7 @@ These settle questions the review raised. The source for each is the owner's rep
 | D58 | Compare an amended statement with its own first version | 24 Dec 2026 | "What changed" should show a change within the day | Only the statement before | 18 | Yes, beside the comparison with the statement before (D18) | Owner |
 | D59 | Draft briefings from Low risk upwards | 24 Dec 2026 | Very Low is not worth a draft | Any risk | 20, 24 | Yes. Replaces D47 | Owner |
 | D60 | Test the forecast from both sides: warnings it missed, and polygons that came to nothing | 24 Dec 2026 | To see how effective the statement is as a forecast | Coverage alone | 26, 49 | Yes. Completes D24 | Owner |
+| D61 | Treat jobs 45 to 48 as a proof of concept, on the open Met Office data | 24 Dec 2026 | The publisher offers that data for research and evaluation | Waiting for a supported feed | 45 to 48 | Yes. Look again if people come to rely on it | Owner |
 
 **Provisional numbers.** Two settings were never based on evidence. The 25 per cent cover rule (D14) was made up. The score weights (D40) were suggested by Claude and not checked by anyone with flood expertise. Cumbria (D54) was also Claude's suggestion, and the pilot has no agreed test of success. Treat all three as open.
 

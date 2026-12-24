@@ -86,7 +86,7 @@ The weekly run is a chain. Job 04 failing stops job 06, though 06 does not use M
 
 ### Jobs nobody schedules
 
-02, 08, 12, 15, 16, 17, 24, 27, 28, 29, 30, 31, 32, 38, 43, 44 and 49 are run by hand. 09 runs when 10 calls it. 33, 34 and 35 run through `Master_exposure`, which is itself by hand. 45 to 48 are not on `main` and are unscheduled. That is right for most of them. The ones that hurt are 35, because areas change weekly, and 17 with 28, because nothing says how old the thresholds are.
+02, 08, 12, 15, 16, 17, 24, 27, 28, 29, 30, 31, 32, 38, 43, 44 and 49 are run by hand. 09 runs when 10 calls it. 33, 34 and 35 run through `Master_exposure`, which is itself by hand. 45 to 48 are a proof of concept, also run by hand. That is right for most of them. The ones that hurt are 35, because areas change weekly, and 17 with 28, because nothing says how old the thresholds are.
 
 ### One polling run
 

@@ -7,7 +7,7 @@ How to read a row:
 - **Written by** and **Read by** are job numbers. [DATA_FLOWS.md](DATA_FLOWS.md) says what each job does. A job that reads its own table back is not listed as a reader.
 - **App** gives the main pages of the app's `main` branch that read the table, found by following the app's code from query to page. It is not every page. "none" means no page reads it. "Draft" means only the app's `claude/new-look` branch does.
 - **Refresh**: "replaced" means the whole table is rewritten, so no history is kept in it. "Kept" means old rows stay. Databricks also keeps recent versions of any table for a limited time. How long is set in the workspace: not known here.
-- **Status**: live (on a schedule), by hand, one-off, draft (not on `main`), or no reader found. A table with no reader found may still be read by someone's own query, which this review cannot see.
+- **Status**: live (on a schedule), by hand, one-off, trial (jobs 45 to 48, a proof of concept), or no reader found. A table with no reader found may still be read by someone's own query, which this review cannot see.
 
 Nobody should write to these tables by hand, except `economics_assumptions` and the review columns of `mp_briefing_drafts`.
 
@@ -47,10 +47,10 @@ Nobody should write to these tables by hand, except `economics_assumptions` and 
 | `ea_rt_readings_bronze` | One reading at one measure | 08, 10 | 09, 10, 23 (views) | Hydrometrics | Nightly, kept. **Cannot be rebuilt beyond about 30 days** | Open, live |
 | `ea_rt_readings_live` | One recent reading at one measure | 23; days deleted by 10 | 10, 22, 23 (views) | none | Every 15 minutes. Four days at most | Open, live |
 | `ea_rt_latest` | View: the newest live reading of each measure | 23 | none | River and Tidal Levels, Hydrometrics | Always current | Open, live |
-| `ea_rt_readings_all` | View: archive and live readings as one series | 23 | 16, 27, and 48 (draft) | Hydrometrics, Rain gauges, Target Area | Always current | Open, live |
-| `ea_rt_measure_register` | One measure, with its station and position | 09 | 10, 16, and 48 (draft) | Hydrometrics, River and Tidal Levels | When a new measure appears, added to | Open, live |
-| `ea_rt_stations` | One station | 15 | 09, 16, and 45, 46 (draft) | none | Replaced by hand | Open, by hand |
-| `ea_rt_station_measures` | One measure, from the stations API | 15 | 46 (draft) | none | Replaced by hand | Open, by hand. No reader found on `main` |
+| `ea_rt_readings_all` | View: archive and live readings as one series | 23 | 16, 27, and 48 (trial) | Hydrometrics, Rain gauges, Target Area | Always current | Open, live |
+| `ea_rt_measure_register` | One measure, with its station and position | 09 | 10, 16, and 48 (trial) | Hydrometrics, River and Tidal Levels | When a new measure appears, added to | Open, live |
+| `ea_rt_stations` | One station | 15 | 09, 16, and 45, 46 (trial) | none | Replaced by hand | Open, by hand |
+| `ea_rt_station_measures` | One measure, from the stations API | 15 | 46 (trial) | none | Replaced by hand | Open, by hand. Read only by the trial |
 | `ea_rt_telemetry_mapping` | One line of the mapping file, with the measure it matched | 16 | 28 | none | Replaced by hand | Open, by hand |
 | `ea_rt_measures_mapped` | View: the register with gauge name and two other identifiers | 16 | 44 | Hydrometrics, Rain gauges | Follows its tables | Open, by hand |
 | `ea_rt_wiski_lookup` | View: matched measures that have a WISKI number | 16 | none | none | Follows its table | Open. No reader found |
@@ -64,9 +64,9 @@ WISKI is the Environment Agency's hydrometric archive system. Its number identif
 
 | Table | One row is | Written by | Read by | App | Refresh | Schema and status |
 |---|---|---|---|---|---|---|
-| `ea_flood_warning_areas` | One flood warning area with its shape | 03 | 06, 07, 22, 26, 35, 37, 39, 41, 42, 43, and 45 (draft) | Every map | Weekly, replaced | Open, live |
+| `ea_flood_warning_areas` | One flood warning area with its shape | 03 | 06, 07, 22, 26, 35, 37, 39, 41, 42, 43, and 45 (trial) | Every map | Weekly, replaced | Open, live |
 | `ea_flood_alert_areas` | One flood alert area with its shape | 03 | as above | Every map | Weekly, replaced | Open, live |
-| `parliamentary_constituencies` | One UK constituency with its shape | 05 | 06, 07, 19, 22, 24, 35, 37, 43, and 45 (draft) | Overview, Constituency situation | Quarterly, replaced | Open, live |
+| `parliamentary_constituencies` | One UK constituency with its shape | 05 | 06, 07, 19, 22, 24, 35, 37, 43, and 45 (trial) | Overview, Constituency situation | Quarterly, replaced | Open, live |
 | `ea_area_constituency_lookup` | One warning or alert area in one constituency, with the share | 06 | 13, 20, 24, 35 | Constituency situation, Target Area | Weekly, replaced | Open, live |
 | `ea_administrative_areas` | One EA or Natural England administrative area | 12 | none | none | By hand, replaced | Open, one-off. No reader found |
 | `lrf_boundaries` | One Local Resilience Forum with its shape | 41 | none | LRF Situation | Weekly, replaced | Open, live |
@@ -116,23 +116,23 @@ Job 31 also keeps three working tables, `critical_sites_raw_gias`, `critical_sit
 
 ## Rainfall and radar
 
-The last nine tables are written only by jobs on `claude/cumbria-pilot` and are **not on main**. All are open.
+The last eleven tables belong to the proof of concept: experimental, and not for use in an incident. All are open.
 
 | Table | One row is | Written by | Read by | App | Refresh | Schema and status |
 |---|---|---|---|---|---|---|
 | `ea_rain_haduk_daily` | One rain gauge and day of gridded rainfall | 44 | 44 | none | By hand, replaced | Open, by hand |
 | `ea_rain_reference` | One rain gauge, period and day: normal, wet and dry lines | 44 | none | Rain gauges | By hand, replaced | Open, by hand |
-| `radar_pictures` | One 15-minute radar picture | 45 | 45 | Draft | Deleted after a set number of hours | Open, draft |
-| `radar_clusters` | One cluster of intense rain in one picture | 45 | 45 | Draft | Kept | Open, draft |
-| `radar_cluster_areas` | One warning or alert area under one cluster | 45 | none | Draft | Kept | Open, draft |
-| `radar_grid_cells` | One 1 km cell touched by one area | 45 | 45 | none | Rebuilt when the boundaries change | Open, draft |
-| `gauge_catchments` | One river gauge and the land that drains to it | 46 | 47, 48 | Draft | By hand, replaced | Open, draft |
-| `gauge_catchment_cells` | One catchment in one rain grid cell, with the share | 46 | 47, 48 | none | By hand, replaced | Open, draft |
-| `catchment_rain_forecast` | One forecast run, period and catchment | 47 | none | Draft | Kept | Open, draft |
-| `catchment_rain_forecast_runs` | One complete forecast run | 47 | 47 | Draft | Kept | Open, draft |
-| `rain_map_forecast` | One forecast run and step, as a packed map | 47 | none | Draft | Kept | Open, draft |
-| `catchment_rain_observed` | One catchment and hour of rain that fell | 48 | 48 | Draft | Kept. Recent hours are worked out again | Open, draft |
-| `rain_map_observed` | One hour of rain that fell, as a packed map | 48 | none | Draft | Kept | Open, draft |
+| `radar_pictures` | One 15-minute radar picture | 45 | 45 | Draft | Deleted after a set number of hours | Open, trial |
+| `radar_clusters` | One cluster of intense rain in one picture | 45 | 45 | Draft | Kept | Open, trial |
+| `radar_cluster_areas` | One warning or alert area under one cluster | 45 | none | Draft | Kept | Open, trial |
+| `radar_grid_cells` | One 1 km cell touched by one area | 45 | 45 | none | Rebuilt when the boundaries change | Open, trial |
+| `gauge_catchments` | One river gauge and the land that drains to it | 46 | 47, 48 | Draft | By hand, replaced | Open, trial |
+| `gauge_catchment_cells` | One catchment in one rain grid cell, with the share | 46 | 47, 48 | none | By hand, replaced | Open, trial |
+| `catchment_rain_forecast` | One forecast run, period and catchment | 47 | none | Draft | Kept | Open, trial |
+| `catchment_rain_forecast_runs` | One complete forecast run | 47 | 47 | Draft | Kept | Open, trial |
+| `rain_map_forecast` | One forecast run and step, as a packed map | 47 | none | Draft | Kept | Open, trial |
+| `catchment_rain_observed` | One catchment and hour of rain that fell | 48 | 48 | Draft | Kept. Recent hours are worked out again | Open, trial |
+| `rain_map_observed` | One hour of rain that fell, as a packed map | 48 | none | Draft | Kept | Open, trial |
 
 ## Products
 

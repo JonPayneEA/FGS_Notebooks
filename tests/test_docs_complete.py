@@ -13,16 +13,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 
-# Jobs and tables on the branch claude/cumbria-pilot. When it merges, the files and config.py cover them and these lists can go.
-PILOT_JOBS = {"45", "46", "47", "48"}
-PILOT_TABLES = {"radar_pictures", "radar_clusters", "radar_cluster_areas", "radar_grid_cells", "gauge_catchments", "gauge_catchment_cells",
-                "catchment_rain_forecast", "catchment_rain_forecast_runs", "rain_map_forecast", "catchment_rain_observed", "rain_map_observed"}
-
 # Every outside host the code names, and the PROVENANCE.md entry that describes it.
 HOSTS = {
     "environment.data.gov.uk": "S03", "api.ffc-environment-agency.fgs.metoffice.gov.uk": "S01", "services1.arcgis.com": "S12",
     "members-api.parliament.uk": "S15", "ea-edubase-api-prod.azurewebsites.net": "S24", "weather.metoffice.gov.uk": "S28",
     "www.nomisweb.co.uk": "S17", "www.gov.uk": "S18", "directory.spineservices.nhs.uk": "S25",
+    "met-office-radar-obs-data.s3.eu-west-2.amazonaws.com": "S30", "met-office-atmospheric-model-data.s3.eu-west-2.amazonaws.com": "S31",
 }
 
 
@@ -51,16 +47,15 @@ def test_every_job_is_one_main_entry():
     names = Counter(name for _, name in job_entries())
     assert [n for n, k in names.items() if k > 1] == []
     assert sorted(job_files() - set(names)) == [], "add these jobs to DATA_FLOWS.md"
-    extra = {name for name in set(names) - job_files() if name[:2] not in PILOT_JOBS}
+    extra = {name for name in set(names) - job_files()}
     assert sorted(extra) == [], "DATA_FLOWS.md describes jobs that do not exist"
-    assert PILOT_JOBS <= {num for num, _ in job_entries()}
     assert all(num == name[:2] for num, name in job_entries())
 
 
 def test_every_job_is_in_a_data_flow_diagram():
     boxes = " ".join(re.findall(r'\["([^"]*)"\]:::job', "\n".join(re.findall(r"```mermaid\n(.*?)\n```", read("DATA_FLOWS.md"), re.S))))
     drawn = set(re.findall(r"\b(\d\d)\b", boxes))
-    wanted = {name[:2] for name in job_files()} | PILOT_JOBS
+    wanted = {name[:2] for name in job_files()}
     assert sorted(wanted - drawn) == [], "draw these jobs in DATA_FLOWS.md"
 
 
@@ -69,8 +64,7 @@ def test_every_table_is_one_main_entry():
     assert [t for t, k in rows.items() if k > 1] == []
     assert len(config_tables()) > 60
     assert sorted(config_tables() - set(rows)) == [], "add these tables to TABLE_CATALOGUE.md"
-    assert sorted(set(rows) - config_tables() - PILOT_TABLES) == [], "TABLE_CATALOGUE.md describes tables that config.py does not name"
-    assert PILOT_TABLES <= set(rows)
+    assert sorted(set(rows) - config_tables()) == [], "TABLE_CATALOGUE.md describes tables that config.py does not name"
 
 
 def test_restricted_tables_are_marked_restricted():

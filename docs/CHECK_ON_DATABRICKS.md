@@ -57,3 +57,30 @@ This branch contains Part 1. Do Part 1 first.
 - **Step 6 may also stop because the count of sites fell by more than a tenth.** If the fall is real, set `allow_fall` to yes.
 - **Master_daily can take longer** on a night with several days to catch up. Five days is the most it will load, inside a limit of two hours.
 - **Old mistakes stay.** Stored coastal statements and missed returns are as they were. Your decision is to leave forecasts as issued and rebuild the tables worked out from them (D56 in [DECISIONS.md](DECISIONS.md)).
+
+## Part 3. Jobs 45 to 48, the proof of concept
+
+They write only their own tables, and one row in `data_sources`. No schedule runs them. Run them in this order.
+
+| Step | Run | Expect |
+|---|---|---|
+| 1 | `15_rt_station_measure_register`, if it has never been run | It fills the station tables that 45 and 46 read |
+| 2 | `46_build_catchments`, with `trial` set to yes, then no | About 5 minutes. Most outlines with a published area agree with it. "trial", then "success" |
+| 3 | `45_radar_intense_rain` | "success". On a dry day there may be no clusters |
+| 4 | `47_catchment_rain_forecast` | "success". The first run reads the last 36 hours of forecasts |
+| 5 | `48_catchment_rain_observed` | "success". It works out the last 48 hours |
+
+This says how often the live table holds all four readings of an hour, which job 48 needs:
+
+```sql
+SELECT quarters, count(*) AS gauge_hours FROM (
+  SELECT l.measure_uri, date_trunc('HOUR', l.date_time - INTERVAL 1 SECOND) AS h, count(DISTINCT l.date_time) AS quarters
+  FROM prd_dash_lab.flood_forecasting_unrestricted.ea_rt_readings_live l
+  JOIN prd_dash_lab.flood_forecasting_unrestricted.ea_rt_measure_register r USING (measure_uri)
+  WHERE lower(r.parameter) = 'rainfall' AND try_cast(r.period AS DOUBLE) = 900
+    AND l.date_time < date_trunc('HOUR', current_timestamp()) - INTERVAL 2 HOURS
+  GROUP BY 1, 2)
+GROUP BY quarters ORDER BY quarters;
+```
+
+Most should be 4. If many are lower, job 48 leans on the radar for recent hours, and rain totals in the app run low until the archive arrives.

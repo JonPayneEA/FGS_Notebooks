@@ -371,4 +371,4 @@ The documents are complete. The changes marked done above are on the two branche
 
 The fixes branch was then read line by line. Three gaps were closed: guidance that a newer update replaced kept its valid mark (W2), a tile with no flood map from any source was passed over in silence (W7), and job 10 compared the live readings with 28 days of archive where a few will do. Two rare cases in the warning log stay as they are on `main`: a warning whose level rises while it is out of the feed, and a poll that fails at the moment a warning drops out.
 
-**Not done.** Most publishers' pages could not be opened: [DATA_IMPORTS.md](DATA_IMPORTS.md) lists the sites. I read the test files for what they cover and ran them all, but did not check each assertion by eye. The pilot's helpers were read for what they do, and not reviewed line by line.
+**Not done.** Most publishers' pages could not be opened: [DATA_IMPORTS.md](DATA_IMPORTS.md) lists the sites. I read the test files for what they cover and ran them all, but did not check each assertion by eye. Jobs 45 to 48 and their helpers were read line by line on 24 December 2026, before they joined `main`.
