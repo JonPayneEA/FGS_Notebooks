@@ -1,6 +1,6 @@
 # Scheduling
 
-**Recommendation in one line.** Move the weekly run to a Databricks Job with one task per notebook. Keep polling as a master, because a normal run takes about a minute. Leave the quarterly and exposure masters alone. The masters are not broken. They hide things.
+**Recommendation in one line.** Move the weekly run to a Databricks Job with one task per notebook. Keep polling as a master for now, and look again once job 11 retries by itself. Leave the quarterly and exposure masters alone. The masters are not broken. They hide things.
 
 This review could not open Databricks. What runs now is taken from the notebooks, the guide and the workflow file. Facts about Databricks come from its documentation as shown in search results on 24 December 2026. Its site was blocked from this session, so I did not open the pages. Links are given so you can.
 
@@ -146,7 +146,7 @@ A bundle is a set of files that describes jobs, deployed with a command. Databri
 
 ## Recommendation: D, a mix, with polling left as it is
 
-**Changed on 24 December 2026.** This section first said to move polling too. The owner then reported that a normal polling run takes about a minute. Starting 13 separate tasks could take longer than that, so polling should stay a master unless runs grow long. The polling design and steps 5 to 7 below are kept for that case.
+**Changed on 24 December 2026.** This section first said to move polling too. Databricks then showed that a normal polling run takes about 5 minutes, and about 11 when one step fails and the whole run is done again. The failures opened were job 11 giving up on a slow service, which now has its own retry. Fix that first. If runs are still repeated afterwards, move polling as well, so that only the failed step runs again. The polling design and steps 5 to 7 below are kept for that case.
 
 **Why.** The two schedules with real trouble are weekly and polling. In both, the trouble is that steps wait for steps they do not need. One task per notebook removes that, and gives you a button that reruns only what failed. The quarterly run has two steps. The exposure run is started by a person who is watching. Neither gains.
 

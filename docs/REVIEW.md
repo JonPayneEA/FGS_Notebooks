@@ -14,7 +14,7 @@ What is wrong, how sure I am, and what to do. Read on 24 December 2026 from `mai
 |---|---|---|---|
 | W2 | People counts for rapid flood guidance freeze at the first version of each update | High | Proved |
 | W1 | "Full rebuild" of the exposure figures rebuilds nothing | High | Proved |
-| F1 | Flood warnings wait behind steps that may take 43 minutes. A normal run takes about a minute | Medium | Proved from the limits |
+| F1 | Flood warnings wait behind steps that may take 43 minutes. A normal run takes about 5 minutes | Medium | Proved from the limits |
 | W6 | One late archive file loses a day of river readings | High | Proved |
 | W8 | Coastal warning areas linked by alert area appear on the first forecast day only | High | Proved |
 | W5 | A warning that flickers in the feed is recorded as ended | High | Proved |
@@ -170,7 +170,7 @@ SELECT source, COUNT(*) AS cells FROM prd_dash_lab.flood_forecasting_unrestricte
 
 | ID | What happens, and to whom | Where | Trigger | Fix | Severity | Size |
 |---|---|---|---|---|---|---|
-| F1 | Warnings are fourth in line. The steps before them have limits adding up to 43 minutes. The whole chain adds up to 83, and a long run makes the next one skip | `master/Master_polling.ipynb:212` to `:457` | A slow forecast API during a flood | Run 11 and 13 first | Medium, proved from the limits. The owner reports about a minute for a normal run, so this bites only when a feed is slow | S. Changes order only |
+| F1 | Warnings are fourth in line. The steps before them have limits adding up to 43 minutes. The whole chain adds up to 83, and a long run makes the next one skip | `master/Master_polling.ipynb:212` to `:457` | A slow forecast API during a flood | Run 11 and 13 first | Medium, proved from the limits. A normal run takes about 5 minutes, so this bites when a feed is slow or the run is repeated | S. Changes order only |
 | F2 | One call, no second try. An empty or short reply closes every missing warning, in the app and in the log | `jobs/11_flood_warnings_ingest.ipynb:382` | A partial reply | Try again. If many vanish at once, ask twice before believing it | High if it occurs. Suspected | S. Changes behaviour |
 | F3 | A failure of the MP or storm step ends the weekly run. New warning areas are then in place without their lookup, so warnings there drop out of the constituency tables | `master/Master_weekly.ipynb:130`, `:188` | The Parliament API is down on a Sunday, or the storm page changes | Run every step. Fail at the end, as polling does | Medium, proved | S |
 | F4 | A failed forum or authority load is printed, and the run says success | `master/Master_weekly.ipynb:206`, `:230` | ONS renames a service, which has happened | Report it at the end | Medium, proved | S |
@@ -315,7 +315,7 @@ Four changes make up nearly all of it.
 | 13 | Count rapid flood guidance again when it changes | W2 | S | Done, `claude/notebooks-review-fixes` |
 | 14 | Linked coastal areas on every day | W8 | S | Done, `claude/notebooks-review-fixes` |
 | 15 | Convert mAOD thresholds before trusting a bare "m" | W3 | S | Not wanted. The owner leaves it as it is |
-| 16 | Second try, and a check on sudden mass closure of warnings | F2 | S | Waits for you |
+| 16 | Second try, and a check on sudden mass closure of warnings | F2 | S | Second try done, `claude/notebooks-review-fixes`. The check on mass closure waits for you |
 | 17 | Log a warning that returns, and join its spells | W5 | M | Done, `claude/notebooks-review-fixes` |
 | 18 | Fall back to the saved copy of a failed site source | W4 | S | Done, `claude/notebooks-review-fixes` |
 | 19 | Weekly steps run alone and fail at the end | F3, F4 | S | Waits for you |
@@ -335,7 +335,7 @@ Of the rest I would take 24 first: a health check on the age of the thresholds f
 
 ## What the owner has answered
 
-- The live schedule is the Schedule button. A normal polling run takes about a minute.
+- The live schedule is the Schedule button. A normal polling run takes about 5 minutes, seen in Databricks on 24 December 2026. When a step fails, the whole run is done again and takes about 11: 3 of the 24 runs shown that morning. The two opened were both job 11 timing out after 30 seconds on its one try (F2).
 - HadUK-Grid is a governed dataset on the platform. The fire and combined authority files are in a volume.
 - The mapping, import list and thresholds files belong to the owner's department and change quarterly. The thresholds file in use is dated 1 February 2026, so newer ones may not be loaded.
 - The project may use the National Receptor Dataset if it can get a copy. Its licence terms still need reading.
@@ -345,7 +345,7 @@ Of the rest I would take 24 first: a health check on the age of the thresholds f
 ## Questions still open
 
 1. What do the queries under W2, W3, W6 and W7 return?
-2. Is polling limited to one run at a time, and does it run the current `Master_polling`? A minute is quick for about 12 notebooks.
+2. Is polling limited to one run at a time? It does run `Master_polling`, from the workspace folder.
 3. Can you make a job with several tasks?
 4. What are the paths of the HadUK-Grid data and the fire and combined authority files?
 5. The questions at the end of [DECISIONS.md](DECISIONS.md).
