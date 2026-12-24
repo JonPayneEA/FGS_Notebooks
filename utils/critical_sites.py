@@ -265,3 +265,31 @@ def standardise(frames) -> pd.DataFrame:
     d["name"] = d["name"].fillna("").astype(str)
     d["postcode"] = d["postcode"].fillna("").astype(str)
     return d[COLUMNS].reset_index(drop=True)
+
+
+def usable(name: str, sites: pd.DataFrame, records_by_part: dict = None) -> pd.DataFrame:
+    """`sites` as given, or an error if the source answered with nothing. A reply with no records is a fault at the source, not a country with no
+    schools, and must not replace the saved copy. `records_by_part` counts what each part of a source returned (the two NHS roles): each must have some."""
+    empty = [part for part, n in (records_by_part or {}).items() if not n]
+    if empty:
+        raise RuntimeError(f"{name}: no records for {', '.join(empty)}")
+    if sites is None or not len(sites):
+        raise RuntimeError(f"{name}: it answered, but no sites could be read from it")
+    return sites
+
+
+MAX_FALL = 0.10
+
+
+def large_falls(new: pd.DataFrame, old: pd.DataFrame, limit: float = MAX_FALL) -> pd.DataFrame:
+    """The site groups and the sources whose count of sites has fallen by more than `limit` since the table was last written. Both are looked at because
+    one can hide the other: without the NHS list, OpenStreetMap surgeries it used to replace come back. Empty if nothing has, or there is no old table."""
+    rows = []
+    if old is not None and len(old):
+        for by in ("site_group", "source"):
+            now = new.groupby(by).size()
+            for key, before in old.groupby(by).size().items():
+                after = int(now.get(key, 0))
+                if after < before * (1 - limit):
+                    rows.append({"by": by, "name": key, "before": int(before), "now": after, "change": f"{after / before - 1:+.0%}"})
+    return pd.DataFrame(rows, columns=["by", "name", "before", "now", "change"])
