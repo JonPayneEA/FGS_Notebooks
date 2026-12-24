@@ -136,3 +136,13 @@ def test_vulnerability_counts_are_shared_among_the_points_of_an_output_area_and_
     assert s["no_car_hh"] == 1.0 and s["bad_health"] == 0.5 and s["limited_lot"] == 1.5 and s["people"] == 5.0
     old = oa_shares(census[["oa", "population", "households", "age65plus"]], counts).iloc[0]
     assert np.isnan(old["bad_health"]) and old["people"] == 5.0
+
+
+def test_a_tile_with_no_raster_from_any_source_is_named_but_does_not_stop_the_run(tmp_path, capsys):
+    d, src = str(tmp_path), ("rofrs", "rofsw")
+    _touch(d, "rofrs", "TQ05")
+    _touch(d, "rofsw", "TQ05")
+    assert check_rasters(["TQ05", "SV80"], d, sources=src) == {}
+    assert "SV80" in capsys.readouterr().out
+    check_rasters(["TQ05"], d, sources=src)
+    assert capsys.readouterr().out == ""

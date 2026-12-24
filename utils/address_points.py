@@ -114,8 +114,14 @@ def raster_gaps(tiles, raster_dir: str, sources=None) -> dict:
 
 
 def check_rasters(tiles, raster_dir: str, allow: bool = False, sources=None) -> dict:
-    """Stop if any of the tiles has a gap (see raster_gaps), or, with `allow`, print the gaps and carry on with 0 for those bands."""
+    """Stop if any of the tiles has a gap (see raster_gaps), or, with `allow`, print the gaps and carry on with 0 for those bands. Tiles with no raster
+    from any source are printed and do not stop the run: they may lie beyond the flood maps."""
     gaps = raster_gaps(tiles, raster_dir, sources)
+    srcs = list(sources or HAZARD_SOURCES)
+    bare = [t for t in sorted({t for t in tiles if t}) if t not in gaps and not any(os.path.exists(os.path.join(raster_dir, s, f"{t}.npz")) for s in srcs)]
+    if bare:
+        print(f"WARNING: {len(bare)} tiles have no flood raster from any source, so everything in them is stored as no flood risk: {', '.join(bare)}. "
+              "That is right only where the flood maps do not reach. Otherwise run job 30 for them.")
     if gaps:
         by_source = {}
         for t, missing in gaps.items():
