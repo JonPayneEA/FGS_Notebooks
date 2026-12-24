@@ -34,3 +34,12 @@ def test_days_the_ea_has_withdrawn_or_that_were_never_loaded_are_not_asked_for()
     assert missing_days(T, held(T - timedelta(days=40)), T - timedelta(days=59)) == []
     assert missing_days(T, {T - timedelta(days=3)}, T - timedelta(days=3)) == [T - timedelta(days=2), T - timedelta(days=1)]
     assert missing_days(T, set(), None) == []
+
+
+def test_only_archive_days_near_the_live_readings_are_compared():
+    from utils.archive_days import days_to_release
+    held = {date(2026, 12, d) for d in range(1, 23) if d != 20}
+    live = {date(2026, 12, 20), date(2026, 12, 21), date(2026, 12, 22), date(2026, 12, 23)}
+    # 19 is kept because the archive can file a reading under the day before its own date; 20 is not held, so it is never released
+    assert days_to_release(held, live) == [date(2026, 12, 19), date(2026, 12, 21), date(2026, 12, 22)]
+    assert days_to_release(held, set()) == [] and days_to_release(set(), live) == []

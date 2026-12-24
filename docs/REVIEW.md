@@ -369,4 +369,6 @@ Three details were only in the old table list, so they are kept here. `fgs_risk_
 
 The documents are complete. The changes marked done above are on the two branches. Each was tested here, and none has run on Databricks. A new session can start from the rest of the list.
 
+The fixes branch was then read line by line. Three gaps were closed: guidance that a newer update replaced kept its valid mark (W2), a tile with no flood map from any source was passed over in silence (W7), and job 10 compared the live readings with 28 days of archive where a few will do. Two rare cases in the warning log stay as they are on `main`: a warning whose level rises while it is out of the feed, and a poll that fails at the moment a warning drops out.
+
 **Not done.** Most publishers' pages could not be opened: [DATA_IMPORTS.md](DATA_IMPORTS.md) lists the sites. I read the test files for what they cover and ran them all, but did not check each assertion by eye. The pilot's helpers were read for what they do, and not reviewed line by line.

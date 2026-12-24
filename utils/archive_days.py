@@ -29,6 +29,15 @@ def missing_days(target, held, first_held, window_days=WINDOW_DAYS):
     return [d for d in (start + timedelta(days=i) for i in range((target - start).days)) if d not in held]
 
 
+def days_to_release(held, live_days):
+    """The held days to compare with the live table: from the day before its first reading to the day after its last, because the archive files a reading
+    under the FILE's date, which can be a day away from the reading's own. Days further back have nothing live to release."""
+    if not held or not live_days:
+        return []
+    first, last = min(live_days) - timedelta(days=1), max(live_days) + timedelta(days=1)
+    return sorted(d for d in held if first <= d <= last)
+
+
 def days_to_load(target, held, first_held, force=False, window_days=WINDOW_DAYS):
     """`target` first, unless it is held and not forced, then the missing days, oldest first. Job 10 stops after MAX_CATCH_UP of those have been
     loaded or have failed; a file the EA does not have costs nothing and does not count, so files that never arrive cannot block the days after them."""
