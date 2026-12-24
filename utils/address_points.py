@@ -84,7 +84,8 @@ def oa_shares(census: pd.DataFrame, counts: pd.DataFrame) -> pd.DataFrame:
 
 def sample_hazard(points: pd.DataFrame, raster_dir: str, sources=None) -> pd.DataFrame:
     """Add a rank column (0 none, 1 to 4 band, or 1 to 2 for a Flood Zone) for each hazard source. Points are grouped by 50 km tile and the
-    tile's raster read once. A missing raster means the tile has none of that hazard."""
+    tile's raster read once. A missing raster gives 0, so call check_rasters first:
+    it stops when a raster is missing because job 30 did not finish."""
     sources = sources or HAZARD_SOURCES
     d = points.copy()
     d["tile"] = tile_code_at(d["easting"].to_numpy(), d["northing"].to_numpy())
@@ -98,6 +99,34 @@ def sample_hazard(points: pd.DataFrame, raster_dir: str, sources=None) -> pd.Dat
             arr, bounds, res = load_raster(path)
             d.iloc[idx, d.columns.get_loc(col)] = sample_ranks(arr, bounds, res, d["easting"].to_numpy()[idx], d["northing"].to_numpy()[idx])
     return d
+
+
+def raster_gaps(tiles, raster_dir: str, sources=None) -> dict:
+    """{tile: [sources with no raster]} for the tiles where job 30 finished some sources and not others. Job 30 writes a raster for every tile it
+    finishes, even one with no flooding in it, so such a gap means the work was not done, and reading it as "no flood risk" would be wrong. A tile with
+    no raster at all is off the edge of the England data and is not a gap. If there are no rasters anywhere, every tile is a gap."""
+    sources = list(sources or HAZARD_SOURCES)
+    tiles = sorted({t for t in tiles if t})
+    lacking = {t: [s for s in sources if not os.path.exists(os.path.join(raster_dir, s, f"{t}.npz"))] for t in tiles}
+    if tiles and all(len(m) == len(sources) for m in lacking.values()):
+        return lacking
+    return {t: m for t, m in lacking.items() if m and len(m) < len(sources)}
+
+
+def check_rasters(tiles, raster_dir: str, allow: bool = False, sources=None) -> dict:
+    """Stop if any of the tiles has a gap (see raster_gaps), or, with `allow`, print the gaps and carry on with 0 for those bands."""
+    gaps = raster_gaps(tiles, raster_dir, sources)
+    if gaps:
+        by_source = {}
+        for t, missing in gaps.items():
+            for s in missing:
+                by_source.setdefault(s, []).append(t)
+        text = "; ".join(f"{s}: {len(ts)} tiles ({', '.join(ts[:12])}{', ...' if len(ts) > 12 else ''})" for s, ts in by_source.items())
+        if not allow:
+            raise RuntimeError(f"Flood rasters are missing, and would be read as no flood risk. {text}. Run job 30 for them, "
+                               "or set allow_missing_rasters = yes to store 0 for those bands.")
+        print(f"WARNING: flood rasters are missing, so those bands are stored as 0. {text}.")
+    return gaps
 
 
 def build_points(nsul_tile: pd.DataFrame, shares: pd.DataFrame, imd: pd.DataFrame, raster_dir: str, sources=None) -> pd.DataFrame:
