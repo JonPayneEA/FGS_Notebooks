@@ -115,6 +115,20 @@ def is_stored(stored: pd.DataFrame, update: dict) -> bool:
     return bool(same.any())
 
 
+RECHECK_DAYS = 7
+
+
+def older_still_valid(stored: pd.DataFrame, latest: dict, now) -> list:
+    """The stored updates, other than the latest, that still have a valid polygon and were last updated within RECHECK_DAYS. The API's latest reply never
+    mentions them again, so job 36 has to ask for the recent list to learn that their polygons have expired. Oldest first."""
+    if stored is None or not len(stored):
+        return []
+    at = pd.to_datetime(stored["last_updated"], utc=True, errors="coerce")
+    keys = stored["update_key"].astype(str)
+    old = (pd.to_numeric(stored["n_valid"], errors="coerce") > 0) & (at >= pd.Timestamp(now) - pd.Timedelta(days=RECHECK_DAYS)) & (keys != update_key(latest))
+    return [keys[i] for i in at[old].sort_values().index]
+
+
 def updates_to_count(updates: pd.DataFrame, counted: pd.DataFrame) -> list:
     """The update_keys job 37 should count, in the order of `updates`: those never counted, and those job 36 has stored again since they were counted
     (a revision under the same number, or polygons that have expired). `updates` has update_key and ingested_at; `counted` has update_key and

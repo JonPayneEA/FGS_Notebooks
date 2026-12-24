@@ -37,6 +37,7 @@ This branch contains Part 1. Do Part 1 first.
 |---|---|---|---|
 | 1 | The query under W6 in [REVIEW.md](REVIEW.md), then `10_ea_rt_daily_archive`, then the query again | It prints the missing days and loads up to 5. Run it again until none are left that the EA still has. The live table loses only days the archive holds | `ea_rt_readings_bronze`, `ea_rt_readings_live` |
 | 2 | `36_ingest_rfg`, twice | The second run exits "no_change". On `main` it stores the update again every time | `rfg_updates`, `rfg_polygons` |
+| 2b | `36_ingest_rfg` once with `backfill` set to yes | It clears "still valid" marks left on old guidance, for the 50 most recent updates. After this, each poll checks updates from the last 7 days by itself | `rfg_updates`, `rfg_polygons` |
 | 3 | `37_rfg_exposure`, twice | The first may count many old updates again, once, and may take a while. The second exits "no_change". The query under W2 then returns nothing | `rfg_polygon_*` |
 | 4 | `11_flood_warnings_ingest`, twice | The second says no change, or logs only real changes | `flood_warnings_*` |
 | 5 | `25_warning_history_periods` | It prints how many warnings left the feed and came back. Zero is likely: old returns were never logged | `ea_warning_*` |
@@ -49,6 +50,7 @@ This branch contains Part 1. Do Part 1 first.
 
 ### What could surprise you
 
+- **Jobs 31 and 33 may name tiles with no flood map at all.** They carry on and store no flood risk there. That is right only beyond the edge of the flood maps, such as small islands. Read the list.
 - **Very Low drafts for the current statement disappear.** Job 20 replaces drafts nobody has reviewed. Reviewed ones and older statements stay.
 - **Steps 6 and 7 may stop where `main` carried on.** That is the point: a flood source was missing and would have been stored as zero. If a tile truly has no data for a source, set `allow_missing_rasters` to yes.
 - **`Master_exposure` does not pass the new setting to job 33.** If 33 stops there, run it by hand with the setting, then start the master again from step 34.

@@ -144,3 +144,15 @@ else:
 """
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
+
+
+def test_older_updates_still_marked_valid_are_looked_up_again():
+    from utils.rfg import older_still_valid
+    now = pd.Timestamp("2026-08-10 12:00", tz="UTC")
+    stored = pd.DataFrame({"update_key": ["5", "6", "7", "2", "none_x"], "n_valid": [2, 0, 1, 3, 0],
+                           "last_updated": pd.to_datetime(["2026-08-10 09:00", "2026-08-10 10:00", "2026-08-10 11:00", "2026-07-01 09:00", "2026-08-09 09:00"])})
+    assert older_still_valid(stored, {"id": 7, "last_updated": "2026-08-10T11:00:00Z"}, now) == ["5"]      # not 7, the latest; 6 has expired; 2 is over a week old
+    ended = {"id": None, "status": "No Rapid Flood Guidance at this time", "last_updated": "2026-08-10T11:30:00Z"}
+    assert older_still_valid(stored, ended, now) == ["5", "7"]                                              # guidance has ended: both are older now
+    assert older_still_valid(stored[stored["update_key"] == "7"], {"id": 7}, now) == []                     # only the latest is held: nothing to ask for
+    assert older_still_valid(None, ended, now) == [] and older_still_valid(stored.iloc[:0], ended, now) == []
