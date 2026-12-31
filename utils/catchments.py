@@ -3,7 +3,8 @@
 # The land draining to each river gauge, traced from the Environment Agency's lidar flow lines and watershed pieces. Plain functions with no Spark, so the
 # tests can run them. Jobs 46, 47 and 48 call them.
 #
-#   fetch_layer                  one layer of the open EA map service, for some management catchments
+#   features_of                  rows of the EA flow line or watershed file as features, checked
+#   fetch_layer                  the same from the open EA map service, for tracing away from Databricks. No job uses it
 #   FlowNet                      the flow lines as a network: what runs into what
 #   FlowNet.snap                 the line a gauge sits on
 #   FlowNet.upstream             every line above it
@@ -36,7 +37,31 @@ RULE = dict(snap_m=160.0,          # a gauge is matched to a line within this di
             agree=0.10)            # two areas agree when they are within this of each other
 
 
-# ---- reading the map service ----------------------------------------------------------------------------------------------------
+# ---- reading the lines and the pieces -------------------------------------------------------------------------------------------
+
+def features_of(table, areas, what):
+    """
+    [(geometry, properties)] from a frame with `geometry` as WKB and `mancatch`, in an order that does not depend on how the file was read. Raises, naming `what`,
+    when a management catchment in `areas` has no rows, a shape is missing, or the coordinates are not British National Grid metres.
+    """
+    count = table["mancatch"].value_counts()
+    none = [a for a in areas if not count.get(a)]
+    if none:
+        raise RuntimeError(f"The {what} file has nothing for {', '.join(none)}")
+    if table["geometry"].isna().any():
+        raise RuntimeError(f"{int(table['geometry'].isna().sum())} rows of the {what} file have no shape")
+    raw = [bytes(b) for b in table["geometry"]]
+    shapes = shapely.force_2d(shapely.from_wkb(np.array(raw, dtype=object)))
+    if shapely.is_empty(shapes).any():
+        raise RuntimeError(f"{int(shapely.is_empty(shapes).sum())} shapes in the {what} file are empty")
+    west, south, east, north = shapely.total_bounds(shapes)
+    if not (1_000 < west <= east < 700_000 and 1_000 < south <= north < 1_300_000):      # degrees would be under 100
+        raise RuntimeError(f"The {what} file is not in British National Grid metres: it runs from {west:.6g}, {south:.6g} to {east:.6g}, {north:.6g}")
+    fields = [c for c in table.columns if c not in ("geometry", "mancatch")]
+    values = [[None if v is None or v != v else v for v in table[c].tolist()] for c in fields]
+    order = sorted(range(len(raw)), key=lambda i: raw[i])
+    return [(shapes[i], {c: v[i] for c, v in zip(fields, values)}) for i in order]
+
 
 def fetch_layer(url, layer, cql, fields, get, timeout=180):
     """The features of one layer as [(geometry, properties)]. Raises if the service returns an error page, no features, or fewer than it says it has."""

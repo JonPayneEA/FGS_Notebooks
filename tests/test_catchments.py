@@ -152,3 +152,28 @@ def test_fetch_layer_refuses_a_short_answer():
     for bad in (Reply({"features": [f], "numberMatched": 2}), Reply({"features": [], "numberMatched": 0}), Reply({"ExceptionReport": 1})):
         with pytest.raises(RuntimeError):
             c.fetch_layer("u", "l", "q", "f", lambda *a, **k: bad)
+
+
+def frame(rows):
+    return pd.DataFrame([dict(mancatch=m, wbname=w, geometry=None if g is None else g.wkb, maxflowacc=a) for m, w, g, a in rows])
+
+
+def test_rows_of_the_file_become_features_in_an_order_of_their_own():
+    a, b = LineString([(303000.5, 508000.5), (303000.5, 504000.5)]), LineString([(303000.5, 504000.5, 7), (303000.5, 500000.5, 3)])
+    rows = [("Eden", "Upper", a, 5e6), ("Eden", None, b, 9e6)]
+    got = c.features_of(frame(rows), ["Eden"], "flow line")
+    assert [(g.wkb, p) for g, p in got] == [(g.wkb, p) for g, p in c.features_of(frame(rows[::-1]), ["Eden"], "flow line")]
+    assert {p["maxflowacc"]: p["wbname"] for _, p in got} == {5e6: "Upper", 9e6: None} and not any(g.has_z for g, _ in got)
+    assert c.FlowNet(got).upstream(next(i for i, (_, p) in enumerate(got) if p["maxflowacc"] == 9e6)) == {0, 1}
+
+
+@pytest.mark.parametrize("rows, areas, says", [
+    ([("Eden", "x", LineString([(3e5, 5e5), (3e5, 4e5)]), 1.0)], ["Eden", "Kent"], "nothing for Kent"),
+    ([("Eden", "x", None, 1.0)], ["Eden"], "have no shape"),
+    ([("Eden", "x", LineString(), 1.0)], ["Eden"], "are empty"),
+    ([("Eden", "x", LineString([(-2.8, 54.6), (-2.7, 54.7)]), 1.0)], ["Eden"], "not in British National Grid"),
+    ([], ["Eden"], "nothing for Eden")])
+def test_a_file_that_is_not_what_we_expect_is_refused(rows, areas, says):
+    table = frame(rows) if rows else pd.DataFrame(columns=["mancatch", "wbname", "geometry", "maxflowacc"])
+    with pytest.raises(RuntimeError, match=says):
+        c.features_of(table, areas, "flow line")

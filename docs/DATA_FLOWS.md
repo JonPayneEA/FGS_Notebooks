@@ -381,7 +381,7 @@ flowchart LR
     REF[("ea_rain_haduk_daily<br/>ea_rain_reference")]:::open
     RAD[/"Met Office radar bucket"/]:::src
     UKV[/"Met Office UKV bucket"/]:::src
-    LID[/"EA flow lines<br/>and hydrology API"/]:::src
+    LID[/"EA flow line files<br/>and hydrology API"/]:::src
     J45["45 radar, trial"]:::job
     J46["46 catchments, trial"]:::job
     J47["47 forecast rain, trial"]:::job
