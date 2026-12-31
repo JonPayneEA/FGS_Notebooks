@@ -387,7 +387,7 @@ flowchart LR
     J47["47 forecast rain, trial"]:::job
     J48["48 observed rain, trial"]:::job
     RC[("radar_pictures, radar_clusters<br/>radar_cluster_areas, radar_grid_cells")]:::open
-    GC[("gauge_catchments<br/>gauge_catchment_cells")]:::open
+    GC[("gauge_catchments<br/>gauge_catchment_cells<br/>river_diagrams")]:::open
     CF[("catchment_rain_forecast<br/>catchment_rain_forecast_runs<br/>rain_map_forecast")]:::open
     CO[("catchment_rain_observed<br/>rain_map_observed")]:::open
     APP{{"App: main reads the reference,<br/>the draft reads the rest"}}:::app
@@ -414,7 +414,7 @@ HadUK-Grid is the Met Office's 1 km gridded rainfall record. Job 44 uses it to s
 |---|---|---|
 | **44** `44_build_rain_reference` | By hand | Normal, dry and wet rainfall lines for each rain gauge |
 | **45** `45_radar_intense_rain` | Hourly, `Rain_pilot_hourly`. Proof of concept | Finds and tracks clusters of intense rain |
-| **46** `46_build_catchments` | By hand. Proof of concept | Traces the catchment of each river gauge in Cumbria |
+| **46** `46_build_catchments` | By hand. Proof of concept | Traces the catchment of each river gauge in Cumbria, and lays each river out as a diagram |
 | **47** `47_catchment_rain_forecast` | Hourly, `Rain_pilot_hourly`. Proof of concept | Forecast rain per catchment for every forecast run |
 | **48** `48_catchment_rain_observed` | Hourly, `Rain_pilot_hourly`. Proof of concept | Rain that fell per catchment and hour |
 
