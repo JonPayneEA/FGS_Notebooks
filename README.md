@@ -1168,7 +1168,8 @@ live in `config.py` (`TBL_EA_RT_STATIONS`, `TBL_EA_RT_STATION_MEASURES`,
   `no_measure`, `no_gauge`, `no_family`. Output `ea_fw_threshold_gauge_links`, restricted schema.
 - **27** checks flood warning timing. For each gauge with a linked RES level (job 28: Type RES, Purpose FW, the level at which
   impacts are expected) it finds every upward crossing in the readings and the flood warning in force for the threshold's
-  TargetAreaID at that moment. Outcomes: `on time` (issued at least the target lead time before the crossing, from
+  TargetAreaID at that moment. A gauge that serves several areas is judged once for each, against that area's own levels and lead
+  time, so one rise can give several rows. Outcomes: `on time` (issued at least the target lead time before the crossing, from
   TargetLeadTimeMinutes), `too short`, `late`, `missed`; and for a warning with no crossing, `RES not reached` or
   `no readings`. The trigger level (Type ACTCON, Purpose FW) gives `trigger_time` and `issue_delay_hours`. It uses only
   thresholds that job 28 linked to a measure of the same unit, so it never compares a level on one datum with readings on

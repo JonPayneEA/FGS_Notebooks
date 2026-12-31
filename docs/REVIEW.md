@@ -152,6 +152,7 @@ SELECT source, COUNT(*) AS cells FROM prd_dash_lab.flood_forecasting_unrestricte
 - **What happens.** A gauge that serves several warning areas is compared with the first one's warnings only. It also takes the lowest threshold among them.
 - **To whom.** Whoever reads `ea_fw_timing_validation`. No page shows it.
 - **Fix.** One comparison for each gauge and area. **Size** S. **Behaviour changes:** yes.
+- **Fixed on a branch**, `claude/timing-per-area`, 31 December 2026: each area is judged against its own levels, lead time and warnings. The table keeps its columns and gains rows. Run job 27 again to rebuild it.
 
 ### W12. Warning times may be an hour out in summer
 
@@ -323,7 +324,7 @@ Four changes make up nearly all of it.
 | 23 | Replace rows in one step | F7 | M | Waits for you |
 | 24 | More health checks | F13 | S | Waits for you |
 | 25 | Ask for the forecast through the night | F15 | S | Not needed. No overnight re-issue |
-| 26 | Judge timing for each gauge and area | W11 | S | Waits for you |
+| 26 | Judge timing for each gauge and area | W11 | S | Built on branch `claude/timing-per-area`. Not yet run on Databricks |
 | 27 | Move weekly, then polling, to Jobs | F18 | M | Waits for you |
 | 28 | Test each forecast polygon against the warnings that followed. New job 49, new table | D60 | M | Done, on `main`. Changes no existing figure |
 | 29 | Compare an amended statement with its own first version | W13 | S | Done, on `main` |

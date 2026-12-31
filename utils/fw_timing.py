@@ -4,6 +4,9 @@
 # Databricks. Used by jobs/27_fw_timing_validation, which runs in the restricted deployment because
 # the thresholds are restricted. Job 28 links the thresholds to gauge measures first.
 #
+# EACH AREA ON ITS OWN. A gauge that serves several warning areas is judged once for each, against that area's levels, lead time and
+# warnings. So one rise of the river can give several rows. To count rises, count distinct gauges and res_time.
+#
 # THE QUESTION. A gauge has thresholds, linked by job 28 to a gauge measure of the same unit. RES (Type RES, Purpose FW)
 # is the level at which impacts are expected, and the flood warning must be out before the reading first crosses it, by at
 # least the target lead time (TargetLeadTimeMinutes in the file). The level that triggers the warning (Type ACTCON,
@@ -37,14 +40,14 @@ WARNING_LEVELS = {"flood_warning", "severe_flood_warning"}
 
 def gauges_from_links(links: pd.DataFrame, res_type: str = "RES", trigger_type: str = "ACTCON", purpose: str = "FW", season: str = "All") -> pd.DataFrame:
     """
-    One row per gauge (FFFS key, family, measure, warning area) with res_value, fw_value and target_lead_hours, from the
+    One row per gauge and warning area (FFFS key, family, measure, warning area) with res_value, fw_value and target_lead_hours, from the
     threshold links table (job 28, ea_fw_threshold_gauge_links). Only thresholds that linked to a measure (link_status linked
     or linked_chosen) count, so the value and the readings are in the same unit. Of those, only rows whose Purpose is
     `purpose` (FW, a flood warning) and whose Season is `season` or blank are used:
       RES      Type == res_type       the level at which impacts are expected; the warning must be out before it is reached
       trigger  Type == trigger_type   the level that triggers the warning (ACTCON); used for the issue delay only
-    Where a gauge has several of either (in one warning area) the lowest of each is used. The warning area is the RES row's
-    TargetAreaID, and the target lead time (given in minutes in the file) becomes hours. A gauge with no RES row has nothing
+    A gauge can serve several warning areas, each with its own levels and lead time, so each area has its own row. Where an area has
+    several of either the lowest of each is used. The warning area is the RES row's TargetAreaID, and the target lead time (given in minutes in the file) becomes hours. A gauge with no RES row has nothing
     to validate against and is left out.
     """
     cols = ["key", "fffs_id", "family", "measure_uri", "area_code", "res_value", "fw_value", "target_lead_hours", "unit"]
@@ -65,16 +68,23 @@ def gauges_from_links(links: pd.DataFrame, res_type: str = "RES", trigger_type: 
     d = d[d["value"].notna()]
     out = []
     for (key, family, uri), g in d.groupby(["key", "family", "measure_uri"], dropna=False):
-        res = g[lab(g["type"]) == res_type.strip().lower()]
-        if res.empty:
+        g = g.assign(area=g["target_area"].map(clean).map(lambda v: v if isinstance(v, str) and v else ""))
+        g["area_key"] = g["area"].str.upper()
+        res_all = g[lab(g["type"]) == res_type.strip().lower()]
+        if res_all.empty:
             continue
-        trig = g[lab(g["type"]) == trigger_type.strip().lower()]
-        area = res["target_area"].map(clean).dropna()
-        lead = res["lead_h"].dropna()
-        out.append({"key": key, "fffs_id": g["fffs_id"].iloc[0], "family": family, "measure_uri": uri,
-                    "area_code": area.iloc[0] if len(area) else None, "res_value": float(res["value"].min()),
-                    "fw_value": float(trig["value"].min()) if len(trig) else float("nan"),
-                    "target_lead_hours": float(lead.min()) if len(lead) else float("nan"), "unit": g["unit"].iloc[0]})
+        trig_all = g[lab(g["type"]) == trigger_type.strip().lower()]
+        areas = [a for a in dict.fromkeys(res_all["area_key"]) if a] or [""]     # a level that names no area is used only where none does
+        for a in areas:
+            res = res_all[res_all["area_key"] == a]
+            trig = trig_all[trig_all["area_key"] == a]
+            if trig.empty:                                                       # one that names no area serves them all; another area's does not
+                trig = trig_all[trig_all["area_key"] == ""]
+            lead = res["lead_h"].dropna()
+            out.append({"key": key, "fffs_id": g["fffs_id"].iloc[0], "family": family, "measure_uri": uri,
+                        "area_code": res["area"].iloc[0] or None, "res_value": float(res["value"].min()),
+                        "fw_value": float(trig["value"].min()) if len(trig) else float("nan"),
+                        "target_lead_hours": float(lead.min()) if len(lead) else float("nan"), "unit": g["unit"].iloc[0]})
     return pd.DataFrame(out, columns=cols)
 
 
