@@ -254,3 +254,28 @@ def test_on_the_biggest_rivers_a_gauge_takes_the_nearest_line_of_much_the_same_s
     net = c.FlowNet(features(lines))
     assert net.acc[2] > net.acc[0]
     assert net.snap(303000.5, 504100.5)[0] == 0 and net.snap(303000.5, 503900.5)[0] == 2
+
+
+def test_ends_a_little_apart_still_join_whichever_metre_they_fall_in():
+    lines = [("a", [(303000.6, 508000.5), (303000.9, 504000.98)], 20, "x"), ("stub", [(303001.2, 504000.7), (303001.3, 504000.2)], 21, "x"),
+             ("b", [(303001.4, 503999.9), (303000.5, 500000.5)], 22, "x"), ("away", [(303004.5, 504002.5), (303004.5, 500000.5)], 23, "x")]
+    net = c.FlowNet(features(lines))
+    assert net.upstream(2) == {0, 2} and net.below(0) == 2 and net.upstream(3) == {3}
+    assert net.snap(303001.2, 504000.5)[0] != 1                              # a line shorter than the join is never a gauge's
+
+
+def test_a_line_drawn_twice_a_hair_apart_is_kept_once():
+    a, b = [(303000.5, 508000.5), (303000.5, 504000.5)], [(303000.6, 508000.5), (303000.5, 504000.4)]
+    net = c.FlowNet(features([("one", a, 20, "x"), ("two", b, 21, "x")]))
+    assert net.acc == [21 * KM2]
+
+
+def test_regions_follow_the_district_most_lines_are_in():
+    counts = [("Eden", "Solway", 90), ("Eden", None, 900), ("Eden", "North", 3), ("Kent", "North", 50), ("Broads", "Anglian", 200), ("Nene", "Anglian", 100), ("Lost", None, 5), (None, "North", 9), ("", "North", 9)]
+    assert c.regions(counts, {"Broads": "East"}) == {"Solway": ["Eden"], "East": ["Broads"], "Anglian": ["Nene"], "North": ["Kent"], "Lost": ["Lost"]}
+    assert next(iter(c.regions(counts))) == "Solway"
+
+
+def test_a_line_through_two_pieces_is_shared_between_them():
+    net, pieces = network([("a", [(303000.5, 508000.5), (303000.5, 500000.5)], 20, "x")], [box(300000, 505000, 306000, 509000), box(300000, 499000, 306000, 505000), box(310000, 0, 320000, 9)])
+    assert dict(pieces.by_line[0]) == pytest.approx({0: 3000.5, 1: 4999.5}) and list(pieces.total) == pytest.approx([3000.5, 4999.5, 0])

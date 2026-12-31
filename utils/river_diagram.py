@@ -261,7 +261,7 @@ def place(tree):
             else:
                 x = b["at"] - (36 if item[0] == "join" else _half(G[item[1]]) + 16)
             if b["parent"] is not None and item[0] == "stop":
-                x = min(x, b["at"] - reach(b, item[1]))
+                x = min(x, b["at"] - max(reach(b, item[1]), _half(G[item[1]]) + 8))
             done.append((item, x))
             if item[0] == "join":
                 item[1]["at"] = x
@@ -336,6 +336,14 @@ def problems(layout, trace):
     return out
 
 
+def tell_apart(diagrams, names):
+    """Where diagrams share a river's name, adds the lowest gauge to each. names: {gauge: its name}. Used again when several regions are put together."""
+    count = collections.Counter(d["name"] for d in diagrams)
+    for d in diagrams:
+        if count[d["name"]] > 1:
+            d["name"] += f", to {short_name(names[d['id']])}"
+
+
 def build_diagrams(built, net):
     """
     (diagrams, notes). A diagram is what place() gives with id (its lowest gauge), name, flows_to (the river a tributary's own diagram runs into, else None),
@@ -369,10 +377,7 @@ def build_diagrams(built, net):
             above = [r for r in refs if b["line"] in trace.paths[r]]
             if len([r for r in every if r in above]) >= RULE["own"]:
                 make(above, flows_to=d["name"])
-    count = collections.Counter(d["name"] for d in diagrams)
-    for d in diagrams:
-        if count[d["name"]] > 1:
-            d["name"] += f", to {short_name(trace.gauges[d['id']]['station_name'])}"
+    tell_apart(diagrams, {r: g["station_name"] for r, g in trace.gauges.items()})
     return diagrams, notes
 
 

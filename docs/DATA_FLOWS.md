@@ -406,7 +406,7 @@ flowchart LR
     classDef app fill:#ece3fa,stroke:#5b3a9b,color:#000
 ```
 
-The top row is in use. The other four jobs are the proof of concept. They cover Cumbria, except the radar job, which covers England. Jobs 45, 47 and 48 run every hour on their own schedule, `Rain_pilot_hourly`. Job 46 is by hand. The dashed lines into the app are the draft version, which is not published.
+The top row is in use. The other four jobs are the proof of concept. The rain jobs cover Cumbria. The radar and the catchments cover England. Jobs 45, 47 and 48 run every hour on their own schedule, `Rain_pilot_hourly`. Job 46 is by hand. The dashed lines into the app are the draft version, which is not published.
 
 HadUK-Grid is the Met Office's 1 km gridded rainfall record. Job 44 uses it to say what is normal at each rain gauge. In the pilot, job 46 traces the land that drains to each gauge, job 47 gives the forecast rain on it, and job 48 gives the rain that fell.
 
@@ -414,7 +414,7 @@ HadUK-Grid is the Met Office's 1 km gridded rainfall record. Job 44 uses it to s
 |---|---|---|
 | **44** `44_build_rain_reference` | By hand | Normal, dry and wet rainfall lines for each rain gauge |
 | **45** `45_radar_intense_rain` | Hourly, `Rain_pilot_hourly`. Proof of concept | Finds and tracks clusters of intense rain |
-| **46** `46_build_catchments` | By hand. Proof of concept | Traces the catchment of each river gauge in Cumbria, and lays each river out as a diagram |
+| **46** `46_build_catchments` | By hand. Proof of concept | Traces the catchment of each river gauge in England, and lays each river out as a diagram |
 | **47** `47_catchment_rain_forecast` | Hourly, `Rain_pilot_hourly`. Proof of concept | Forecast rain per catchment for every forecast run |
 | **48** `48_catchment_rain_observed` | Hourly, `Rain_pilot_hourly`. Proof of concept | Rain that fell per catchment and hour |
 
