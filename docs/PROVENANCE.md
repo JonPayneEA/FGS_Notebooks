@@ -277,9 +277,9 @@ The app shows an OGL notice, an Environment Agency real-time notice and a HadUK-
 
 ### S32 EA flow lines and watersheds
 
-- **Publisher:** Environment Agency, made from lidar (laser height survey), open map service.
+- **Publisher:** Environment Agency, made from lidar (laser height survey). The platform holds a copy of all England, as files.
 - **Licence:** OGL, from the code (job 46).
-- **Arrives:** job 46, by hand, about 200 MB for Cumbria.
+- **Arrives:** job 46, by hand, reads the platform's files (`FLOW_LINES_DIR` in `config.py`). On 31 December 2026 they held the same number of rows as the open map service: 13,592,904 lines and 332,835 watershed pieces.
 - **What we do:** trace the land that drains to each gauge.
 - **If it stops:** the catchments already traced stay.
 
