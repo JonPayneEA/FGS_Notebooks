@@ -1,5 +1,6 @@
 # Tests for tracing the land above a river gauge, and for averaging a rain grid over it. Run locally with:  pytest tests
 import os
+import random
 import sys
 
 import numpy as np
@@ -9,7 +10,9 @@ import pytest
 pytest.importorskip("shapely")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from shapely.geometry import LineString, MultiLineString, box  # noqa: E402
+from shapely.geometry import LineString, MultiLineString, Polygon, box  # noqa: E402
+
+import shapely  # noqa: E402
 
 import utils.catchments as c  # noqa: E402
 
@@ -31,6 +34,10 @@ def network(lines=RIVER, land=LAND):
 
 def index(net, km2):
     return net.acc.index(km2 * KM2)
+
+
+def one(net, pieces, km2):
+    return c.outlines([index(net, km2)], net, pieces)[index(net, km2)]
 
 
 def gauge(ref, x, y, **more):
@@ -83,8 +90,8 @@ def test_river_word(river, word):
 
 def test_outline_joins_the_land_upstream():
     net, pieces = network()
-    assert c.outline(net.upstream(index(net, 20)), pieces).area == pytest.approx(20 * KM2)
-    whole = c.outline(net.upstream(index(net, 60)), pieces)
+    assert one(net, pieces, 20).area == pytest.approx(20 * KM2)
+    whole = one(net, pieces, 60)
     assert whole.geom_type == "Polygon" and not whole.interiors
 
 
@@ -177,3 +184,73 @@ def test_a_file_that_is_not_what_we_expect_is_refused(rows, areas, says):
     table = frame(rows) if rows else pd.DataFrame(columns=["mancatch", "wbname", "geometry", "maxflowacc"])
     with pytest.raises(RuntimeError, match=says):
         c.features_of(table, areas, "flow line")
+
+
+def slow_outline(net, pieces, line):
+    """What outlines() must give, worked out for one line on its own from every piece above it."""
+    inside = {}
+    for i in net.upstream(line):
+        for j, m in pieces.by_line.get(i, ()):
+            inside[j] = inside.get(j, 0) + m
+    use = [j for j, m in inside.items() if pieces.total[j] > 0 and m / pieces.total[j] >= c.RULE["piece_share"]]
+    if not use:
+        return None
+    s = shapely.union_all([pieces.shapes[j] for j in use])
+    return Polygon(max(s.geoms if hasattr(s, "geoms") else [s], key=lambda p: p.area).exterior)
+
+
+def random_land(seed, n=60):
+    """A river tree on a grid of squares, one line to a square, so that every line has a piece and some pieces hold two lines."""
+    r, at, lines, land = random.Random(seed), {(0, 0): None}, [], []
+    while len(at) < n:
+        x, y = r.choice(sorted(at))
+        k = r.choice([(x + 1, y), (x - 1, y), (x, y + 1)])
+        if k not in at and k[1] >= 0:
+            at[k] = (x, y)
+    middle = lambda k: (300000.5 + 1000 * k[0], 500000.5 + 1000 * k[1])
+    for k, to in at.items():
+        lines.append((str(k), [middle(k), middle(to) if to else (300000.5, 499400.5)], r.random() * 1e-3 + 1, "x"))
+        a, b = middle(k)
+        land.append(box(a - 500, b - 500, a + 500, b + 500))
+    return network(lines, land)
+
+
+def test_building_on_the_outlines_above_gives_the_same_as_starting_again():
+    for seed in range(40):
+        net, pieces = random_land(seed)
+        wanted = random.Random(seed).sample(range(len(net.lines)), 25)
+        got = c.outlines(wanted, net, pieces)
+        assert set(got) == set(wanted)
+        for line, s in got.items():
+            want = slow_outline(net, pieces, line)
+            assert (s is None) == (want is None) and (s is None or s.symmetric_difference(want).area < 1), (seed, line)
+
+
+def test_rivers_over_the_ceiling_get_what_runs_into_them():
+    top = c.RULE["most_m2"] / KM2 + 0.4
+    lines = [("a", [(303000.5, 508000.5), (303000.5, 504000.5)], 1500, "x"), ("b", [(306000.5, 504000.5), (303000.5, 504000.5)], 1200, "y"),
+             ("c", [(303000.5, 504000.5), (303000.5, 500000.5)], top, "x"), ("d", [(309000.5, 500000.5), (303000.5, 500000.5)], 1000, "z"),
+             ("e", [(303000.5, 500000.5), (303000.5, 496000.5)], top, "x"), ("f", [(303000.5, 496000.5), (303000.5, 492000.5)], top, "x")]
+    for order in (lines, lines[::-1]):
+        net = c.FlowNet(features(order))
+        area = {n: net.acc[i] / KM2 for i, (n, *_) in enumerate(order)}
+        assert area == pytest.approx(dict(a=1500, b=1200, c=2700, d=1000, e=3700, f=3700))
+    alone = c.FlowNet(features([lines[2]]))
+    assert alone.acc[0] == top * KM2                          # nothing known runs in: it stays at the ceiling
+
+
+def test_a_gauge_past_the_end_of_the_flow_lines_is_doubtful():
+    row = lambda ref, river, km2, x, down=None, quality="unchecked": dict(station_reference=ref, station_name=ref, river_name=river, km2=km2, easting=x, northing=0, downstream_reference=down, quality=quality)
+    big, low = row("Big", "River Test", 9000, 0), row("Low", "River Test", 30, 9000)
+    assert [(a["station_reference"], b["station_reference"]) for a, b in c.past_the_end([big, low])] == [("Low", "Big")]
+    for other in (row("Low", "River Test", 30, 9000, down="Big"), row("Low", "River Test", 30, 9000, quality="checked"), row("Low", "River Test", 30, 40000),
+                  row("Low", "River Test", 3000, 9000), row("Low", "Other Brook", 30, 9000), row("Low", None, 30, 9000)):
+        assert c.past_the_end([big, other]) == []
+
+
+def test_on_the_biggest_rivers_a_gauge_takes_the_nearest_line_of_much_the_same_size():
+    top = c.RULE["most_m2"] / KM2 + 0.4
+    lines = [("a", [(303000.5, 508000.5), (303000.5, 504000.5)], top, "x"), ("beck", [(303100.5, 504100.5), (303000.5, 504000.5)], 12, "y"), ("c", [(303000.5, 504000.5), (303000.5, 500000.5)], top, "x")]
+    net = c.FlowNet(features(lines))
+    assert net.acc[2] > net.acc[0]
+    assert net.snap(303000.5, 504100.5)[0] == 0 and net.snap(303000.5, 503900.5)[0] == 2

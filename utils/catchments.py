@@ -9,7 +9,8 @@
 #   FlowNet.snap                 the line a gauge sits on
 #   FlowNet.upstream             every line above it
 #   FlowNet.next_gauge           the first gauge downstream, and how far
-#   outline                      the watershed pieces those lines cross, joined
+#   outlines                     for each line asked for, the watershed pieces upstream of it, joined
+#   past_the_end                 gauges below where the flow lines stop, on tidal water for example
 #   judge                        checked, unchecked, doubtful or none, and why
 #   build_catchments             all of the above for a list of gauges
 #   radar_weights, ukv_weights   the share of a catchment in each cell of a rain grid
@@ -34,7 +35,10 @@ RULE = dict(snap_m=160.0,          # a gauge is matched to a line within this di
             bridge_m=15.0,         # a break in the lines up to this wide can be bridged
             min_km2=5.0,           # a smaller catchment is not used: it is about one cell of the 2 km forecast
             piece_share=0.5,       # a watershed piece counts when at least this share of its line length is upstream
-            agree=0.10)            # two areas agree when they are within this of each other
+            agree=0.10,            # two areas agree when they are within this of each other
+            most_m2=2_147_000_000,  # the file cannot hold a larger drained area than 2,147 km2: a line this big may drain more
+            lost_times=4,          # a gauge is past the end of its river when another on that river drains this many times as much ...
+            lost_m=30_000.0)       # ... within this distance
 
 
 # ---- reading the lines and the pieces -------------------------------------------------------------------------------------------
@@ -110,6 +114,7 @@ class FlowNet:
             self.stop[_end(l.coords[-1])].append(i)
         self.tree = STRtree(self.lines)
         self.bridges = self._bridge()
+        self._lift()
 
     def _bridge(self):
         found, heads = {}, STRtree([Point(l.coords[0]) for l in self.lines])
@@ -130,6 +135,28 @@ class FlowNet:
             self.start[_end(self.lines[i].coords[-1])].append(j)
         return found
 
+    def _lift(self):
+        """
+        The drained area of the biggest rivers, which the file cuts off at 2,147 km2: the sum of what runs in. A little too small, by the land beside these lines
+        and the streams under min_line_m2: 0.6 per cent on the Severn at Haw Bridge.
+        """
+        cut = {i for i, a in enumerate(self.acc) if a >= RULE["most_m2"]}
+        done = {}
+        for first in sorted(cut):
+            todo, waiting = [first], {first}
+            while todo:
+                i = todo[-1]
+                into = [j for j in self.stop.get(_end(self.lines[i].coords[0]), ()) if j != i]
+                wait = [j for j in into if j in cut and j not in done and j not in waiting]
+                if wait and i not in done:
+                    todo += wait
+                    waiting.update(wait)
+                    continue
+                todo.pop()
+                done.setdefault(i, max(self.acc[i], sum(done.get(j, self.acc[j]) for j in into)))
+        for i, a in done.items():
+            self.acc[i] = a
+
     def snap(self, x, y, published_km2=None, river=None):
         """
         (line, metres away, doubt), or None with no line near. Near a confluence more than one river is within reach. The published area settles it where there is
@@ -149,6 +176,8 @@ class FlowNet:
             if not named:
                 other = [self.acc[i] for i in near if RULE["min_km2"] * 1e6 <= self.acc[i] < 0.7 * self.acc[best]]
                 doubt = max(other) / 1e6 if other else None
+        if self.acc[best] >= RULE["most_m2"]:            # on the biggest rivers the areas are sums, too close from one line to the next to choose by: take the nearest
+            best = min((i for i in near if abs(self.acc[i] / self.acc[best] - 1) <= 0.01), key=lambda i: (self.lines[i].distance(p), i))
         return best, float(self.lines[best].distance(p)), doubt
 
     def upstream(self, line):
@@ -200,20 +229,51 @@ class Pieces:
             self.total[j] += m
 
 
-def outline(lines, pieces):
-    """The pieces that lie mostly upstream, joined, with holes filled. None if there are none."""
-    inside = collections.Counter()
-    for i in lines:
-        for j, m in pieces.by_line.get(i, ()):
-            inside[j] += m
-    use = [j for j, m in inside.items() if pieces.total[j] > 0 and m / pieces.total[j] >= RULE["piece_share"]]
-    if not use:
-        return None
-    joined = shapely.union_all([pieces.shapes[j] for j in use])
-    parts = [p for p in (joined.geoms if hasattr(joined, "geoms") else [joined]) if p.geom_type == "Polygon"]
-    if not parts:
-        return None
-    return Polygon(max(parts, key=lambda p: p.area).exterior)
+def _filled(s):
+    """The outside edges of a shape, as polygons without holes."""
+    return [Polygon(p.exterior) for p in (s.geoms if hasattr(s, "geoms") else [s]) if p.geom_type == "Polygon" and not p.is_empty]
+
+
+def outlines(wanted, net, pieces):
+    """
+    {line: the pieces that lie mostly upstream of it, joined, with holes filled}, None where there are none. The smallest come first and each is built on the ones
+    above it, so no piece is joined twice. Corners are rounded to a centimetre: neighbouring pieces that almost touch make the join many times slower.
+    """
+    wanted, order, seen = set(wanted), [], set()
+    for first in sorted(wanted):                       # one walk up the network, noting each wanted line after everything above it
+        todo = [(first, False)]
+        while todo:
+            i, leaving = todo.pop()
+            if leaving:
+                if i in wanted:
+                    order.append(i)
+            elif i not in seen:
+                seen.add(i)
+                todo.append((i, True))
+                todo += [(j, False) for j in net.stop.get(_end(net.lines[i].coords[0]), ()) if j not in seen]
+    shapes = shapely.transform(np.array(pieces.shapes, dtype=object), lambda xy: np.round(xy, 2))
+    shapes = np.where(shapely.is_valid(shapes), shapes, shapely.make_valid(shapes))
+    built, inside, used = {}, {}, {}
+    for line in order:
+        found, todo, above = {line}, [line], []
+        while todo:                                    # up from the line, as far as lines already built
+            for j in net.stop.get(_end(net.lines[todo.pop()].coords[0]), ()):
+                if j not in found:
+                    found.add(j)
+                    (above if j in built else todo).append(j)
+        length = collections.Counter()
+        for i in found.difference(above):
+            for j, m in pieces.by_line.get(i, ()):
+                length[j] += m
+        have = set()
+        for i in above:
+            have |= used[i]
+            for j, m in inside[i].items():
+                length[j] += m
+        use = {j for j, m in length.items() if pieces.total[j] > 0 and m / pieces.total[j] >= RULE["piece_share"]}
+        parts = [p for i in above for p in built[i]] + [shapes[j] for j in sorted(use - have)]
+        built[line], inside[line], used[line] = _filled(shapely.union_all(parts)) if parts else [], length, use
+    return {i: max(p, key=lambda q: q.area) if p else None for i, p in built.items()}
 
 
 def close(a, b):
@@ -233,32 +293,53 @@ def judge(km2, line_km2, published_km2, doubt):
     return "unchecked", "No published area to check it against"
 
 
+def past_the_end(rows):
+    """
+    [(row, the gauge that gives it away)]. The flow lines stop where a river turns tidal, and a gauge below that is matched to whatever small stream is near. Its
+    water then reaches no other gauge, while another gauge on the same river, not far off, drains many times as much.
+    """
+    known = [r for r in rows if r["km2"] and river_word(r.get("river_name"))]
+    out = []
+    for r in known:
+        if r["downstream_reference"] is None and r["quality"] != "checked":
+            same = [q for q in known if river_word(q["river_name"]) == river_word(r["river_name"]) and q["km2"] > RULE["lost_times"] * r["km2"]
+                    and math.hypot(q["easting"] - r["easting"], q["northing"] - r["northing"]) < RULE["lost_m"]]
+            if same:
+                out.append((r, max(same, key=lambda q: q["km2"])))
+    return out
+
+
 def build_catchments(gauges, net, pieces):
     """
     One dict per gauge. gauges: dicts with station_reference, easting, northing, river_name and published_km2 (None where there is none). `shape` is the outline, or
     None with quality 'none' and the reason. A catchment under min_km2 is left out: it is about one cell of the 2 km forecast.
     """
-    rows, at = [], {}
+    rows, at, doubts = [], {}, {}
     for g in gauges:
         row = {**g, "line_m": None, "line_km2": None, "km2": None, "shape": None, "quality": "none", "reason": f"No flow line within {RULE['snap_m']:.0f} m", "line": None}
         rows.append(row)
         hit = net.snap(g["easting"], g["northing"], g.get("published_km2"), g.get("river_name"))
         if hit is None:
             continue
-        line, metres, doubt = hit
+        line, metres, doubts[id(row)] = hit
         row.update(line=line, line_m=round(metres), line_km2=round(net.acc[line] / 1e6, 1))
         at.setdefault(line, g["station_reference"])
         if row["line_km2"] < RULE["min_km2"]:
             row["reason"] = f"Drains {row['line_km2']:g} km2, too small for the rain grids"
-            continue
-        s = outline(net.upstream(line), pieces)
+    big = [r for r in rows if r["line"] is not None and r["line_km2"] >= RULE["min_km2"]]
+    shapes = outlines([r["line"] for r in big], net, pieces)
+    for row in big:
+        s = shapes[row["line"]]
         if s is None:
             row["reason"] = "No watershed piece lies mostly upstream"
             continue
         row.update(shape=s, km2=round(s.area / 1e6, 1))
-        row["quality"], row["reason"] = judge(row["km2"], row["line_km2"], g.get("published_km2"), doubt)
+        row["quality"], row["reason"] = judge(row["km2"], row["line_km2"], row.get("published_km2"), doubts[id(row)])
     for row in rows:
         row["downstream_reference"], row["downstream_km"] = net.next_gauge(row["line"], at) if row["line"] is not None else (None, None)
+    for row, other in past_the_end(rows):
+        row["quality"] = "doubtful"
+        row["reason"] = f"It drains {row['km2']:.0f} km2 here, but {other['station_name'] or other['station_reference']} on the same river drains {other['km2']:.0f}. The flow lines may stop above it, on tidal water for example"
     return rows
 
 
