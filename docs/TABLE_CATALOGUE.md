@@ -128,6 +128,7 @@ The last eleven tables belong to the proof of concept: experimental, and not for
 | `radar_grid_cells` | One 1 km cell touched by one area | 45 | 45 | none | Rebuilt when the boundaries change | Open, trial |
 | `gauge_catchments` | One river gauge and the land that drains to it | 46 | 47, 48 | Draft | By hand, replaced | Open, trial |
 | `gauge_catchment_cells` | One catchment in one rain grid cell, with the share | 46 | 47, 48 | none | By hand, replaced | Open, trial |
+| `river_diagrams` | One gauge on one river diagram, and where it is drawn | 46 | none | Draft | By hand, replaced | Open, trial |
 | `catchment_rain_forecast` | One forecast run, period and catchment | 47 | none | Draft | Kept | Open, trial |
 | `catchment_rain_forecast_runs` | One complete forecast run | 47 | 47 | Draft | Kept | Open, trial |
 | `rain_map_forecast` | One forecast run and step, as a packed map | 47 | none | Draft | Kept | Open, trial |
