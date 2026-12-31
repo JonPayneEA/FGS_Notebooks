@@ -94,21 +94,20 @@ def upcrossings(readings: pd.DataFrame, value: float, reset_hours: float = 6.0) 
     have stayed below it for reset_hours. A series that starts above the value has no crossing observed. `readings` has
     date_time and value.
     """
-    r = readings.dropna(subset=["date_time", "value"]).sort_values("date_time")
-    if r.empty or value is None or pd.isna(value):
+    if value is None or pd.isna(value):
         return []
-    times = pd.to_datetime(r["date_time"]).tolist()
-    values = r["value"].astype(float).tolist()
-    reset = pd.Timedelta(hours=reset_hours)
-    out, armed, last_above = [], values[0] < value, (times[0] if values[0] >= value else None)
-    for t, v in zip(times, values):
-        if v >= value:
-            if armed:
-                out.append(t)
-                armed = False
-            last_above = t
-        elif not armed and last_above is not None and (t - last_above) >= reset:
-            armed = True
+    r = readings.dropna(subset=["date_time", "value"]).sort_values("date_time")
+    if r.empty:
+        return []
+    # Only the readings at or above the level are looked at one by one. The level is armed again when the last reading below it, before the
+    # river rises, came at least reset_hours after the last reading above it.
+    times = pd.to_datetime(r["date_time"]).reset_index(drop=True)
+    above = (r["value"].astype(float) >= value).to_numpy()
+    reset, out, last = pd.Timedelta(hours=reset_hours), [], None
+    for i in above.nonzero()[0]:
+        if i > 0 and not above[i - 1] and (last is None or times.iloc[i - 1] - times.iloc[last] >= reset):
+            out.append(times.iloc[i])
+        last = i
     return out
 
 
@@ -125,6 +124,15 @@ def warning_issues(periods: pd.DataFrame, episodes: pd.DataFrame, as_of=None) ->
     out = first.merge(e, on="episode_id", how="left")
     out["end_time"] = out["end_time"].fillna(pd.Timestamp.now() if as_of is None else pd.Timestamp(as_of))
     return out[["episode_id", "ea_area_code", "issue_time", "end_time"]]
+
+
+def reading_windows(gauges: pd.DataFrame, issues: pd.DataFrame) -> pd.DataFrame:
+    """
+    When each measure's readings matter although it never reached a level: while a warning was in force for an area it serves. One row per
+    measure and warning: measure_uri, issue_time, end_time. `gauges` and `issues` both carry area_key.
+    """
+    g = gauges.loc[gauges["area_key"].notna(), ["measure_uri", "area_key"]].drop_duplicates()
+    return g.merge(issues[["area_key", "issue_time", "end_time"]], on="area_key")[["measure_uri", "issue_time", "end_time"]].drop_duplicates().reset_index(drop=True)
 
 
 RESULT_COLUMNS = ["fffs_id", "family", "area_code", "kind", "outcome", "res_time", "issue_time", "episode_id", "lead_hours",
