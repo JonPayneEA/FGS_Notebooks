@@ -109,3 +109,35 @@ def test_the_links_table_as_job_28_writes_it_has_no_key_column():
     assert "key" not in links
     g = gauges_from_links(links).set_index("fffs_id")
     assert set(g.index) == {"130TH", "144TH"} and g.loc["130TH", "res_value"] == 1.94
+
+
+def _link(key, type_, value, area, lead=180):
+    return link_row(key, type_, "FW", value, area, lead=lead, uri=f"u-{key}")
+
+
+def test_a_gauge_that_serves_several_areas_is_judged_for_each_with_its_own_levels():
+    links = pd.DataFrame([
+        _link("G1", "RES", 3.0, area="A", lead=120), _link("G1", "ACTCON", 2.0, area="A"),
+        _link("G1", "RES", 4.0, area="B", lead=360), _link("G1", "RES", 3.8, area=" b ", lead=240), _link("G1", "ACTCON", 2.5, area=None)])
+    g = gauges_from_links(links).set_index("area_code")
+    assert list(g.index) == ["A", "B"]
+    assert g["res_value"].to_dict() == {"A": 3.0, "B": 3.8}                  # the lowest of the area's own, however its code is spelt
+    assert g["target_lead_hours"].to_dict() == {"A": 2.0, "B": 4.0}
+    assert g["fw_value"].to_dict() == {"A": 2.0, "B": 2.5}                   # its own trigger, else one that names no area
+
+
+def test_a_trigger_for_another_area_is_not_borrowed_and_a_level_with_no_area_is_kept_only_alone():
+    links = pd.DataFrame([_link("G1", "RES", 3.0, area="A"), _link("G1", "RES", 1.0, area=None), _link("G1", "ACTCON", 2.0, area="C"),
+                          _link("G2", "RES", 5.0, area=None)])
+    g = gauges_from_links(links)
+    assert g["fffs_id"].tolist() == ["G1", "G2"] and g["area_code"].iloc[0] == "A" and pd.isna(g["area_code"].iloc[1])
+    assert g["fw_value"].isna().all() and g["res_value"].tolist() == [3.0, 5.0]
+
+
+def test_two_areas_on_one_gauge_get_their_own_outcome():
+    links = pd.DataFrame([_link("G1", "RES", 3.0, area="A", lead=60), _link("G1", "RES", 3.0, area="B", lead=60)])
+    t0 = pd.Timestamp("2026-11-01")
+    readings = pd.DataFrame({"date_time": [t0 + pd.Timedelta(hours=h) for h in range(12)], "value": [1.0] * 6 + [3.5] * 6})
+    issue = pd.DataFrame({"episode_id": ["e"], "ea_area_code": ["B"], "issue_time": [t0 + pd.Timedelta(hours=2)], "end_time": [t0 + pd.Timedelta(hours=30)]})
+    got = {g["area_code"]: [r["outcome"] for r in validate_gauge(g, readings, issue[issue["ea_area_code"] == g["area_code"]])] for g in gauges_from_links(links).to_dict("records")}
+    assert got == {"A": ["missed"], "B": ["on time"]}

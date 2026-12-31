@@ -56,7 +56,7 @@ Nobody should write to these tables by hand, except `economics_assumptions` and 
 | `ea_rt_wiski_lookup` | View: matched measures that have a WISKI number | 16 | none | none | Follows its table | Open. No reader found |
 | `ea_thresholds_all` | One threshold from the thresholds file | 17 | 28 | none | Replaced by hand | Restricted, by hand |
 | `ea_fw_threshold_gauge_links` | One flood warning threshold and the measure it belongs to | 28 | 27 | River and Tidal Levels, Hydrometrics, Gauge value | Replaced by hand | Restricted, by hand |
-| `ea_fw_timing_validation` | One threshold crossing, or one warning with none, and the lead time | 27 | none | none | Replaced by hand | Restricted, by hand. No reader found |
+| `ea_fw_timing_validation` | One threshold crossing for one warning area, or one warning with none, and the lead time | 27 | none | none | Replaced by hand | Restricted, by hand. No reader found |
 
 WISKI is the Environment Agency's hydrometric archive system. Its number identifies a gauge there.
 

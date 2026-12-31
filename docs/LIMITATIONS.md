@@ -95,7 +95,7 @@ Use the Environment Agency's own service for any decision about a live warning. 
 |---|---|---|---|
 | **Returns missed before this fix are still recorded as ended.** Fault W5, fixed for new polls | The length of those warnings is cut short | Every flicker in the feed before the fix. Not known | The message history file, for the dates it covers |
 | Two records are joined | The file and the live log were made in different ways | At the join in 2026 | Mark which side each row came from |
-| Lead times are compared with the first area only, where a gauge serves several | A warning in the second area is never judged. Finding W11 | Not known | Judge each pair |
+| One rise of a river can give several timing rows, where its gauge serves several areas | Adding up rows counts that rise more than once | By design, since finding W11 was fixed | Count distinct gauges and times |
 | Jobs 26 and 49 test the forecast against warnings, not floods | A warning can be issued with no flood, and a flood can come with no warning | By design. Surface water cannot be tested at all | Compare with recorded floods |
 
 ## MPs and briefings
