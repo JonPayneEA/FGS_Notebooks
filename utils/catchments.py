@@ -3,13 +3,15 @@
 # The land draining to each river gauge, traced from the Environment Agency's lidar flow lines and watershed pieces. Plain functions with no Spark, so the
 # tests can run them. Jobs 46, 47 and 48 call them.
 #
+#   regions                      the management catchments in groups that no river crosses, to trace one after another
 #   features_of                  rows of the EA flow line or watershed file as features, checked
 #   fetch_layer                  the same from the open EA map service, for tracing away from Databricks. No job uses it
 #   FlowNet                      the flow lines as a network: what runs into what
 #   FlowNet.snap                 the line a gauge sits on
 #   FlowNet.upstream             every line above it
 #   FlowNet.next_gauge           the first gauge downstream, and how far
-#   outline                      the watershed pieces those lines cross, joined
+#   outlines                     for each line asked for, the watershed pieces upstream of it, joined
+#   past_the_end                 gauges below where the flow lines stop, on tidal water for example
 #   judge                        checked, unchecked, doubtful or none, and why
 #   build_catchments             all of the above for a list of gauges
 #   radar_weights, ukv_weights   the share of a catchment in each cell of a rain grid
@@ -31,13 +33,35 @@ from shapely.strtree import STRtree
 
 RULE = dict(snap_m=160.0,          # a gauge is matched to a line within this distance
             min_line_m2=250_000,   # flow lines draining less than this are not read
-            bridge_m=15.0,         # a break in the lines up to this wide can be bridged
+            join_m=1.0,            # a line runs into another when its end is this close to where the other begins: many are not drawn quite to the same point
+            bridge_m=15.0,         # a wider break in the lines up to this wide can be bridged
             min_km2=5.0,           # a smaller catchment is not used: it is about one cell of the 2 km forecast
             piece_share=0.5,       # a watershed piece counts when at least this share of its line length is upstream
-            agree=0.10)            # two areas agree when they are within this of each other
+            agree=0.10,            # two areas agree when they are within this of each other
+            most_m2=2_147_000_000,  # the file cannot hold a larger drained area than 2,147 km2: a line this big may drain more
+            lost_times=4,          # a gauge is past the end of its river when another on that river drains this many times as much ...
+            lost_m=30_000.0)       # ... within this distance
 
 
 # ---- reading the lines and the pieces -------------------------------------------------------------------------------------------
+
+def regions(counts, own=None):
+    """
+    {region: [management catchments]}, the largest region first. counts: (management catchment, river basin district, number of lines), where a catchment can come more
+    than once and have lines with no district. Each goes to the district most of its lines are in, or to the region `own` gives it. No river of 6 km2 or more
+    crosses from one district to another.
+    """
+    votes, size = collections.defaultdict(collections.Counter), collections.Counter()
+    for catchment, district, n in counts:
+        if catchment:
+            votes[catchment][district or ""] += n
+            size[catchment] += n
+    out = collections.defaultdict(list)
+    for catchment, v in votes.items():
+        named = {d: n for d, n in v.items() if d}
+        out[(own or {}).get(catchment) or (max(sorted(named), key=named.get) if named else catchment)].append(catchment)
+    return {r: sorted(out[r]) for r in sorted(out, key=lambda r: (-sum(size[m] for m in out[r]), r))}
+
 
 def features_of(table, areas, what):
     """
@@ -77,8 +101,25 @@ def fetch_layer(url, layer, cql, fields, get, timeout=180):
 
 # ---- the network ----------------------------------------------------------------------------------------------------------------
 
-def _end(c):
-    return math.floor(c[0]), math.floor(c[1])       # the points sit on half metres, so rounding down keeps two copies of one point together
+def _nodes(points, within):
+    """A number for each point, the same for points no further apart than `within`, straight away or by way of others."""
+    places, which = np.unique(points, axis=0, return_inverse=True)
+    which = which.ravel()
+    spots = shapely.points(places)
+    a, b = STRtree(spots).query(spots, predicate="dwithin", distance=within)
+    group = list(range(len(places)))
+
+    def top(k):
+        while group[k] != k:
+            group[k] = group[group[k]]
+            k = group[k]
+        return k
+
+    for m, n in zip(a[a < b].tolist(), b[a < b].tolist()):
+        m, n = top(m), top(n)
+        if m != n:
+            group[max(m, n)] = min(m, n)
+    return np.array([top(k) for k in range(len(group))])[which].tolist()
 
 
 def river_word(river):
@@ -89,7 +130,8 @@ def river_word(river):
 
 class FlowNet:
     """
-    Flow lines drawn downhill, each with the area draining to it in m2 (maxflowacc). Two lines join where one ends and the other begins, to the metre.
+    Flow lines drawn downhill, each with the area draining to it in m2 (maxflowacc). Two lines join where one ends within
+    join_m of where the other begins. A line shorter than that joins nothing itself, and is never matched to a gauge.
     The published lines have breaks of about 10 m, the River Irthing's among them. A line that ends at nothing is joined to one that begins within bridge_m when
     that one drains at least as much land and its own feeders do not account for it. `bridges` lists them.
     """
@@ -104,31 +146,68 @@ class FlowNet:
                 self.lines.append(part)
                 self.acc.append(float(p.get("maxflowacc") or 0))
                 self.names.append(str(p.get("wbname") or "").lower())      # the water body the line lies in, which often carries the river's name
-        self.start, self.stop = collections.defaultdict(list), collections.defaultdict(list)
+        node = _nodes(np.array([l.coords[k][:2] for k in (0, -1) for l in self.lines]).reshape(-1, 2), RULE["join_m"])
+        first, last = node[:len(self.lines)], node[len(self.lines):]
+        twins = {}                                        # the same line drawn twice, a hair apart: the one that drains more is kept
         for i, l in enumerate(self.lines):
-            self.start[_end(l.coords[0])].append(i)
-            self.stop[_end(l.coords[-1])].append(i)
+            k = first[i], last[i], round(l.length)
+            if k not in twins or self.acc[i] > self.acc[twins[k]]:
+                twins[k] = i
+        keep = sorted(twins.values())
+        self.lines, self.acc, self.names, self.head, self.foot = ([v[i] for i in keep] for v in (self.lines, self.acc, self.names, first, last))
+        self.start, self.stop = collections.defaultdict(list), collections.defaultdict(list)
+        for i, (a, b) in enumerate(zip(self.head, self.foot)):
+            if a != b:
+                self.start[a].append(i)
+                self.stop[b].append(i)
         self.tree = STRtree(self.lines)
         self.bridges = self._bridge()
+        self._lift()
+
+    def into(self, line):
+        """The lines that run into this one."""
+        return self.stop.get(self.head[line], ())
 
     def _bridge(self):
         found, heads = {}, STRtree([Point(l.coords[0]) for l in self.lines])
         for i, l in enumerate(self.lines):
-            if self.start.get(_end(l.coords[-1])):
+            if self.start.get(self.foot[i]) or self.head[i] == self.foot[i]:
                 continue
             p, best = Point(l.coords[-1]), None
             for j in heads.query(p.buffer(RULE["bridge_m"])):
                 j = int(j)
                 gap = p.distance(Point(self.lines[j].coords[0]))
-                fed = sum(self.acc[k] for k in self.stop.get(_end(self.lines[j].coords[0]), ()))
-                if j != i and gap <= RULE["bridge_m"] and self.acc[j] >= self.acc[i] and self.acc[j] - fed >= 0.9 * self.acc[i] and (best is None or gap < best[0]):
+                fed = sum(self.acc[k] for k in self.into(j))
+                if j != i and self.head[j] != self.foot[j] and gap <= RULE["bridge_m"] and self.acc[j] >= self.acc[i] and self.acc[j] - fed >= 0.9 * self.acc[i] and (best is None or gap < best[0]):
                     best = gap, j
             if best:
                 found[i] = best[1]
         for i, j in found.items():       # after the search, so one bridge cannot hide the need for another
-            self.stop[_end(self.lines[j].coords[0])].append(i)
-            self.start[_end(self.lines[i].coords[-1])].append(j)
+            self.stop[self.head[j]].append(i)
+            self.start[self.foot[i]].append(j)
         return found
+
+    def _lift(self):
+        """
+        The drained area of the biggest rivers, which the file cuts off at 2,147 km2: the sum of what runs in. A little too small, by the land beside these lines
+        and the streams under min_line_m2: 0.6 per cent on the Severn at Haw Bridge.
+        """
+        cut = {i for i, a in enumerate(self.acc) if a >= RULE["most_m2"]}
+        done = {}
+        for first in sorted(cut):
+            todo, waiting = [first], {first}
+            while todo:
+                i = todo[-1]
+                into = [j for j in self.into(i) if j != i]
+                wait = [j for j in into if j in cut and j not in done and j not in waiting]
+                if wait and i not in done:
+                    todo += wait
+                    waiting.update(wait)
+                    continue
+                todo.pop()
+                done.setdefault(i, max(self.acc[i], sum(done.get(j, self.acc[j]) for j in into)))
+        for i, a in done.items():
+            self.acc[i] = a
 
     def snap(self, x, y, published_km2=None, river=None):
         """
@@ -136,7 +215,7 @@ class FlowNet:
         one, then the river's name, then the line draining the most land. `doubt` is the area in km2 of a second river that could be the right one, else None.
         """
         p, reach = Point(x, y), RULE["snap_m"]
-        near = [int(i) for i in self.tree.query(p.buffer(reach)) if self.lines[int(i)].distance(p) <= reach]
+        near = [int(i) for i in self.tree.query(p.buffer(reach)) if self.lines[int(i)].distance(p) <= reach and self.head[int(i)] != self.foot[int(i)]]
         if not near:
             return None
         doubt = None
@@ -149,12 +228,14 @@ class FlowNet:
             if not named:
                 other = [self.acc[i] for i in near if RULE["min_km2"] * 1e6 <= self.acc[i] < 0.7 * self.acc[best]]
                 doubt = max(other) / 1e6 if other else None
+        if self.acc[best] >= RULE["most_m2"]:            # on the biggest rivers the areas are sums, too close from one line to the next to choose by: take the nearest
+            best = min((i for i in near if abs(self.acc[i] / self.acc[best] - 1) <= 0.01), key=lambda i: (self.lines[i].distance(p), i))
         return best, float(self.lines[best].distance(p)), doubt
 
     def upstream(self, line):
         found, todo = {line}, [line]
         while todo:
-            for j in self.stop.get(_end(self.lines[todo.pop()].coords[0]), ()):
+            for j in self.into(todo.pop()):
                 if j not in found:
                     found.add(j)
                     todo.append(j)
@@ -162,7 +243,7 @@ class FlowNet:
 
     def below(self, line):
         """The line this one runs into: the biggest, where it splits."""
-        after = [j for j in self.start.get(_end(self.lines[line].coords[-1]), ()) if j != line]
+        after = [j for j in self.start.get(self.foot[line], ()) if j != line]
         return max(after, key=lambda j: self.acc[j]) if after else None
 
     def next_gauge(self, line, at):
@@ -191,8 +272,13 @@ class Pieces:
                 continue
             seen.add(g.wkb)
             self.shapes.append(g)
-        pairs = STRtree(self.shapes).query(np.array(net.lines, dtype=object), predicate="intersects")
-        length = shapely.length(shapely.intersection(np.array(net.lines, dtype=object)[pairs[0]], np.array(self.shapes, dtype=object)[pairs[1]]))
+        lines, shapes = np.array(net.lines, dtype=object), np.array(self.shapes, dtype=object)
+        shapely.prepare(shapes)                              # some pieces have 100,000 corners: prepared, they are asked about each line quickly
+        pairs = STRtree(shapes).query(lines)                 # boxes only
+        pairs = pairs[:, shapely.intersects(shapes[pairs[1]], lines[pairs[0]])]
+        whole = shapely.covers(shapes[pairs[1]], lines[pairs[0]])      # most lines lie inside one piece, and need no cutting
+        length = shapely.length(lines[pairs[0]])
+        length[~whole] = shapely.length(shapely.intersection(lines[pairs[0]][~whole], shapes[pairs[1]][~whole]))
         self.by_line = collections.defaultdict(list)
         self.total = np.zeros(len(self.shapes))
         for i, j, m in zip(pairs[0], pairs[1], length):
@@ -200,20 +286,52 @@ class Pieces:
             self.total[j] += m
 
 
-def outline(lines, pieces):
-    """The pieces that lie mostly upstream, joined, with holes filled. None if there are none."""
-    inside = collections.Counter()
-    for i in lines:
-        for j, m in pieces.by_line.get(i, ()):
-            inside[j] += m
-    use = [j for j, m in inside.items() if pieces.total[j] > 0 and m / pieces.total[j] >= RULE["piece_share"]]
-    if not use:
-        return None
-    joined = shapely.union_all([pieces.shapes[j] for j in use])
-    parts = [p for p in (joined.geoms if hasattr(joined, "geoms") else [joined]) if p.geom_type == "Polygon"]
-    if not parts:
-        return None
-    return Polygon(max(parts, key=lambda p: p.area).exterior)
+def _filled(s):
+    """The outside edges of a shape, as polygons without holes."""
+    return [Polygon(p.exterior) for p in (s.geoms if hasattr(s, "geoms") else [s]) if p.geom_type == "Polygon" and not p.is_empty]
+
+
+def outlines(wanted, net, pieces):
+    """
+    {line: the pieces that lie mostly upstream of it, joined, with holes filled}, None where there are none. The smallest come first and each is built on the ones
+    above it, so no piece is joined twice. Corners are rounded to a centimetre: neighbouring pieces that almost touch make the join many times slower.
+    """
+    wanted, order, seen = set(wanted), [], set()
+    for first in sorted(wanted):                       # one walk up the network, noting each wanted line after everything above it
+        todo = [(first, False)]
+        while todo:
+            i, leaving = todo.pop()
+            if leaving:
+                if i in wanted:
+                    order.append(i)
+            elif i not in seen:
+                seen.add(i)
+                todo.append((i, True))
+                todo += [(j, False) for j in net.into(i) if j not in seen]
+    shapes = shapely.transform(np.array(pieces.shapes, dtype=object), lambda xy: np.round(xy, 2))
+    broken = ~shapely.is_valid(shapes)                 # rounding can fold a sliver a few metres across
+    shapes[broken] = shapely.buffer(shapes[broken], 0)
+    built, inside, used = {}, {}, {}
+    for line in order:
+        found, todo, above = {line}, [line], []
+        while todo:                                    # up from the line, as far as lines already built
+            for j in net.into(todo.pop()):
+                if j not in found:
+                    found.add(j)
+                    (above if j in built else todo).append(j)
+        length = collections.Counter()
+        for i in found.difference(above):
+            for j, m in pieces.by_line.get(i, ()):
+                length[j] += m
+        have = set()
+        for i in above:
+            have |= used[i]
+            for j, m in inside[i].items():
+                length[j] += m
+        use = {j for j, m in length.items() if pieces.total[j] > 0 and m / pieces.total[j] >= RULE["piece_share"]}
+        parts = [p for i in above for p in built[i]] + [shapes[j] for j in sorted(use - have)]
+        built[line], inside[line], used[line] = _filled(shapely.union_all(parts)) if parts else [], length, use
+    return {i: max(p, key=lambda q: q.area) if p else None for i, p in built.items()}
 
 
 def close(a, b):
@@ -233,32 +351,53 @@ def judge(km2, line_km2, published_km2, doubt):
     return "unchecked", "No published area to check it against"
 
 
+def past_the_end(rows):
+    """
+    [(row, the gauge that gives it away)]. The flow lines stop where a river turns tidal, and a gauge below that is matched to whatever small stream is near. Its
+    water then reaches no other gauge, while another gauge on the same river, not far off, drains many times as much.
+    """
+    known = [r for r in rows if r["km2"] and river_word(r.get("river_name"))]
+    out = []
+    for r in known:
+        if r["downstream_reference"] is None and r["quality"] != "checked":
+            same = [q for q in known if river_word(q["river_name"]) == river_word(r["river_name"]) and q["km2"] > RULE["lost_times"] * r["km2"]
+                    and math.hypot(q["easting"] - r["easting"], q["northing"] - r["northing"]) < RULE["lost_m"]]
+            if same:
+                out.append((r, max(same, key=lambda q: q["km2"])))
+    return out
+
+
 def build_catchments(gauges, net, pieces):
     """
     One dict per gauge. gauges: dicts with station_reference, easting, northing, river_name and published_km2 (None where there is none). `shape` is the outline, or
     None with quality 'none' and the reason. A catchment under min_km2 is left out: it is about one cell of the 2 km forecast.
     """
-    rows, at = [], {}
+    rows, at, doubts = [], {}, {}
     for g in gauges:
         row = {**g, "line_m": None, "line_km2": None, "km2": None, "shape": None, "quality": "none", "reason": f"No flow line within {RULE['snap_m']:.0f} m", "line": None}
         rows.append(row)
         hit = net.snap(g["easting"], g["northing"], g.get("published_km2"), g.get("river_name"))
         if hit is None:
             continue
-        line, metres, doubt = hit
+        line, metres, doubts[id(row)] = hit
         row.update(line=line, line_m=round(metres), line_km2=round(net.acc[line] / 1e6, 1))
         at.setdefault(line, g["station_reference"])
         if row["line_km2"] < RULE["min_km2"]:
             row["reason"] = f"Drains {row['line_km2']:g} km2, too small for the rain grids"
-            continue
-        s = outline(net.upstream(line), pieces)
+    big = [r for r in rows if r["line"] is not None and r["line_km2"] >= RULE["min_km2"]]
+    shapes = outlines([r["line"] for r in big], net, pieces)
+    for row in big:
+        s = shapes[row["line"]]
         if s is None:
             row["reason"] = "No watershed piece lies mostly upstream"
             continue
         row.update(shape=s, km2=round(s.area / 1e6, 1))
-        row["quality"], row["reason"] = judge(row["km2"], row["line_km2"], g.get("published_km2"), doubt)
+        row["quality"], row["reason"] = judge(row["km2"], row["line_km2"], row.get("published_km2"), doubts[id(row)])
     for row in rows:
         row["downstream_reference"], row["downstream_km"] = net.next_gauge(row["line"], at) if row["line"] is not None else (None, None)
+    for row, other in past_the_end(rows):
+        row["quality"] = "doubtful"
+        row["reason"] = f"It drains {row['km2']:.0f} km2 here, but {other['station_name'] or other['station_reference']} on the same river drains {other['km2']:.0f}. The flow lines may stop above it, on tidal water for example"
     return rows
 
 

@@ -116,7 +116,7 @@ def random_river(seed):
     words = ["Aye", "Bee", "Glenmoreton Long", "Dee", None]
     for i in lines:
         for k in range(r.choice([0, 1, 1, 2]) if i else 1):
-            built.append(gauge(f"{i}-{k}", i, land[i] * 6, r.choice(words) and f"River {r.choice(words[:4])}", r.choice(["Ox", "Long Bridge Road Footbridge", "Mill"]) + f" {i}"))
+            built.append(gauge(f"{i}-{k}", i, land[i] * 6, r.choice(words) and f"River {r.choice(words[:4])}", r.choice(["Ox", "Long Bridge Road Footbridge", "BRIDGEWORTH GUNNERY UPSTREAM", "Mill"]) + f" {i}"))
     return built, Net(lines, below)
 
 
@@ -142,3 +142,9 @@ def test_rows_match_the_columns_and_rebuild_the_drawing():
     east = next(r for r in got if r["station_reference"] == "E")
     assert east["bank"] == "left" and east["joins_branch"] == 0 and east["river_label"] == "East Beck" and east["stands_for"] is None
     assert [r["bank"] for r in got if r["branch"] == 0] == [None] * 3
+
+
+def test_diagrams_that_share_a_name_are_told_apart():
+    d = [dict(id="1", name="River Avon"), dict(id="2", name="River Avon"), dict(id="3", name="River Exe")]
+    rd.tell_apart(d, {"1": "Bath, weir", "2": "Evesham", "3": "Exeter"})
+    assert [x["name"] for x in d] == ["River Avon, to Bath", "River Avon, to Evesham", "River Exe"]
